@@ -126,7 +126,7 @@ func TestActivityPacketsOnRakNet(t *testing.T) {
 				if i == 2 && p.ID() >= 898 {
 					want = fixtures[898][name]
 				}
-				if (i < 2 && p.ID() >= 1001) || (i == 2 && p.ID() >= 2216) {
+				if (i < 2 && p.ID() >= 1001) || (i == 2 && p.ID() >= 2207) {
 					buf := new(bytes.Buffer)
 					source[i].Marshal(protocol.NewWriter(buf, 0))
 					want = buf.Bytes()

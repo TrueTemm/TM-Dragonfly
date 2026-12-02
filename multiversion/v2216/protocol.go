@@ -27,17 +27,49 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-type Protocol struct{ native.Protocol }
+type Protocol struct {
+	native.Protocol
+	Version int32
+}
 
-func (Protocol) ID() int32 { return 2216 }
+func (p Protocol) ID() int32 {
+	switch p.Version {
+	case 2207, 2208, 2211:
+		return p.Version
+	default:
+		return 2216
+	}
+}
 
-func (Protocol) Ver() string { return "1.26.60.28" }
+func (p Protocol) Ver() string {
+	switch p.ID() {
+	case 2207:
+		return "1.26.60.21"
+	case 2208:
+		return "1.26.60.23"
+	case 2211:
+		return "1.26.60.25"
+	default:
+		return "1.26.60.28"
+	}
+}
 
 func (p Protocol) Packets(listener bool) packet.Pool {
 	pool := p.Protocol.Packets(listener)
 	if !listener {
 		pool[packet.IDAddActor] = func() packet.Packet { return &addActor{} }
 		pool[packet.IDAddPlayer] = func() packet.Packet { return &addPlayer{} }
+		if p.ID() < 2216 {
+			pool[packet.IDStartGame] = func() packet.Packet { return &startGame{} }
+			pool[packet.IDClientboundMatchmakingState] = func() packet.Packet { return &matchmakingState{} }
+			delete(pool, packet.IDSetPassengerOfBlock)
+		}
+		if p.ID() < 2211 {
+			pool[packet.IDClientboundUpdateSoundData] = func() packet.Packet { return &updateSound{} }
+		}
+		if p.ID() == 2207 {
+			pool[packet.IDLevelChunk] = func() packet.Packet { return &levelChunk{} }
+		}
 	}
 	delete(pool, packet.IDServerboundCursorItemDrag)
 	delete(pool, packet.IDClientboundPlayAudioContent)
@@ -59,6 +91,14 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 		return []packet.Packet{&pk.AddActor}
 	case *addPlayer:
 		return []packet.Packet{&pk.AddPlayer}
+	case *startGame:
+		return []packet.Packet{&pk.StartGame}
+	case *levelChunk:
+		return []packet.Packet{&pk.LevelChunk}
+	case *matchmakingState:
+		return []packet.Packet{&pk.ClientboundMatchmakingState}
+	case *updateSound:
+		return []packet.Packet{&pk.ClientboundUpdateSoundData}
 	}
 	return p.Protocol.ConvertToLatest(pk, conn)
 }
@@ -72,6 +112,28 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 		return []packet.Packet{&addPlayer{AddPlayer: *pk}}
 	case *packet.StartGame:
 		pk.BaseGameVersion, pk.GameVersion = p.Ver(), p.Ver()
+		if p.ID() < 2216 {
+			return []packet.Packet{&startGame{StartGame: *pk}}
+		}
+	case *packet.LevelChunk:
+		if p.ID() == 2207 {
+			return []packet.Packet{&levelChunk{LevelChunk: *pk}}
+		}
+	case *packet.ClientboundMatchmakingState:
+		if p.ID() < 2216 {
+			if pk.State > packet.MatchmakingStateMatchFound {
+				return nil
+			}
+			return []packet.Packet{&matchmakingState{ClientboundMatchmakingState: *pk}}
+		}
+	case *packet.ClientboundUpdateSoundData:
+		if p.ID() < 2211 {
+			return []packet.Packet{&updateSound{ClientboundUpdateSoundData: *pk}}
+		}
+	case *packet.SetPassengerOfBlock:
+		if p.ID() < 2216 {
+			return nil
+		}
 	case *packet.ClientboundPlayAudioContent, *packet.ServerboundCursorItemDrag, *packet.ServerboundRegisterAudioContent:
 		return nil
 	}
