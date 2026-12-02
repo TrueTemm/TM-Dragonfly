@@ -119,7 +119,7 @@ func TestActivityPacketsOnRakNet(t *testing.T) {
 				if i < 2 && p.ID() == 975 {
 					want = append(append([]byte(nil), want...), 0)
 				}
-				if i == 2 && p.ID() == 859 {
+				if i == 2 && (p.ID() == 859 || p.ID() == 860) {
 					b := fixtures[898]["animate_swing"]
 					want = append([]byte{2}, b[1:len(b)-1]...)
 				}

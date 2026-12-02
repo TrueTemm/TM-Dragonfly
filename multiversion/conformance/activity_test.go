@@ -143,7 +143,7 @@ func TestHistoricalSwingActivity(t *testing.T) {
 				buf := new(bytes.Buffer)
 				out[0].Marshal(p.NewWriter(buf, 0))
 				want := old["animate_"+name]
-				if p.ID() == 859 {
+				if p.ID() == 859 || p.ID() == 860 {
 					want = append([]byte{2}, modern["animate_swing"][1:len(modern["animate_swing"])-1]...)
 				}
 				if p.ID() >= 898 {

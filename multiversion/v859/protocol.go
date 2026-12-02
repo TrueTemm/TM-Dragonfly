@@ -26,11 +26,23 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-type Protocol struct{}
+type Protocol struct {
+	Patch124 bool
+}
 
-func (Protocol) ID() int32 { return 859 }
+func (p Protocol) ID() int32 {
+	if p.Patch124 {
+		return 860
+	}
+	return 859
+}
 
-func (Protocol) Ver() string { return "1.21.120" }
+func (p Protocol) Ver() string {
+	if p.Patch124 {
+		return "1.21.124"
+	}
+	return "1.21.120"
+}
 
 func (Protocol) Packets(listener bool) packet.Pool {
 	if listener {
@@ -48,14 +60,19 @@ func (Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
 }
 
 func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
-	if out, ok := convertToLatest(uint32(p.ID()), pk); ok {
+	if out, ok := convertToLatest(859, pk); ok {
 		return out
 	}
 	return []packet.Packet{pk}
 }
 
 func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
-	if out, ok := convertFromLatest(uint32(p.ID()), pk); ok {
+	if out, ok := convertFromLatest(859, pk); ok {
+		if len(out) == 1 {
+			if sg, ok := out[0].(*StartGame); ok {
+				sg.BaseGameVersion, sg.GameVersion = p.Ver(), p.Ver()
+			}
+		}
 		return out
 	}
 	return []packet.Packet{pk}

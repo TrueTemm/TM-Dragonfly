@@ -732,6 +732,31 @@
     "revision": "081a9ff0154efe20adcaca9a454de1cdb8445c11",
     "stone_sword": 336
   },
+  "860": {
+    "fixtures": {
+      "auto": "AQUBDXsBAQAA/////w==",
+      "beacon": "AQUBCgAAAP////8=",
+      "consume": "AQUBBQAAAAAAAP////8=",
+      "create": "AQUBBgAA/////w==",
+      "creative": "AQUBDocDAQD/////",
+      "creative_take": "AQUDDocDARMBoAUBAAAACgAAAAAAAAAAAAABAAE8ADIFHAAAAAD/////",
+      "destroy": "AQUBBAAAAAAAAP////8=",
+      "drop": "AQUBAwAAAAAAAAD/////",
+      "grindstone": "AQUBEHsBBgD/////",
+      "lab": "AQUBCQD/////",
+      "loom": "AQUBEQNjcmUBAP////8=",
+      "mine": "AQUBCwAAAAD/////",
+      "nonimplemented": "AQUBEgD/////",
+      "optional": "AQUBD3sAAAAAAP////8=",
+      "place": "AQUBAQAAAAAAAAAAAAD/////",
+      "recipe": "AQUBDHsBAP////8=",
+      "results": "AQUBEwGgBQEAAAAKAAAAAAAAAAAAAAEA/////w==",
+      "swap": "AQUBAgAAAAAAAAAAAP////8=",
+      "take": "AQUBAAE8ADIFHAAAAAD/////"
+    },
+    "revision": "e4ddb111c9d1d8fcf33cdb44f1335b0032b1170b",
+    "stone_sword": 336
+  },
   "898": {
     "fixtures": {
       "auto": "AQUBDXsBAQAA/////w==",

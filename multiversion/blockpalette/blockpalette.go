@@ -95,7 +95,11 @@ var palettes = map[uint32]*palette{
 	1001: {},
 }
 
-func init() { palettes[uint32(protocol.CurrentProtocol)] = &palette{} }
+func init() {
+	palettes[uint32(protocol.CurrentProtocol)] = &palette{}
+	palettes[860] = palettes[859]
+	statePalettes[860] = statePalettes[859]
+}
 
 func Supported(proto uint32) bool {
 	switch proto {

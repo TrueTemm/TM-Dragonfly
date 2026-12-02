@@ -67,6 +67,7 @@ var knownDisagreements = map[int32]map[uint32]bool{
 	827:  {135: true, 147: true, 307: true},
 	844:  {135: true, 147: true, 307: true},
 	859:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
+	860:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
 	898:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
 	924:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
 	944:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
