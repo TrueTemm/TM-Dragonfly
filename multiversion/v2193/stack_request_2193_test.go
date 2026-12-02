@@ -65,16 +65,16 @@ func TestItemStackRequest2193RoundTrip(t *testing.T) {
 
 func TestItemStackActionIDs2193(t *testing.T) {
 	for id := uint8(0); id < 18; id++ {
-		a, ok := makeAction2193(id)
+		a, ok := NewAction(id)
 		if !ok {
 			t.Fatalf("missing action %d", id)
 		}
-		roundtrip, ok := legacyActionIndex2193(a)
+		roundtrip, ok := ActionIndex(a)
 		if !ok || roundtrip != id {
 			t.Fatalf("action %d => %d", id, roundtrip)
 		}
 	}
-	if _, ok := makeAction2193(18); ok {
+	if _, ok := NewAction(18); ok {
 		t.Fatal("reserved action cannot appear in 2193")
 	}
 }

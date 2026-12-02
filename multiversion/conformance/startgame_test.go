@@ -29,6 +29,7 @@ import (
 	"github.com/df-mc/dragonfly/multiversion/v2168"
 	"github.com/df-mc/dragonfly/multiversion/v2169"
 	"github.com/df-mc/dragonfly/multiversion/v2193"
+	"github.com/df-mc/dragonfly/multiversion/v2216"
 	"github.com/df-mc/dragonfly/multiversion/v630"
 	"github.com/df-mc/dragonfly/multiversion/v649"
 	"github.com/df-mc/dragonfly/multiversion/v662"
@@ -58,7 +59,7 @@ import (
 func protocols() []minecraft.Protocol {
 	return []minecraft.Protocol{
 		v630.Protocol{Version: 589}, v630.Protocol{Version: 594}, v630.Protocol{Version: 598}, v630.Protocol{Version: 618}, v630.Protocol{Version: 622}, v630.Protocol{}, v649.Protocol{}, v662.Protocol{}, v671.Protocol{}, v685.Protocol{}, v686.Protocol{}, v712.Protocol{}, v729.Protocol{}, v748.Protocol{}, v766.Protocol{}, v776.Protocol{}, v786.Protocol{}, v800.Protocol{}, v818.Protocol{}, v819.Protocol{},
-		v827.Protocol{}, v844.Protocol{}, v859.Protocol{}, v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{}, v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{}, v2169.Protocol{}, v2193.Protocol{}, native.Preview2223{}, native.Protocol{},
+		v827.Protocol{}, v844.Protocol{}, v859.Protocol{}, v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{}, v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{}, v2169.Protocol{}, v2193.Protocol{}, v2216.Protocol{}, native.Preview2223{}, native.Protocol{},
 	}
 }
 

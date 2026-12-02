@@ -31,7 +31,7 @@ type Writer2193 struct{ *protocol.Writer }
 func (r Reader2193) StackRequestAction(x *protocol.StackRequestAction) { StackRequestAction2193(r, x) }
 func (w Writer2193) StackRequestAction(x *protocol.StackRequestAction) { StackRequestAction2193(w, x) }
 
-func legacyActionIndex2193(x protocol.StackRequestAction) (byte, bool) {
+func ActionIndex(x protocol.StackRequestAction) (byte, bool) {
 	switch x.(type) {
 	case *protocol.TakeStackRequestAction:
 		return 0, true
@@ -74,7 +74,7 @@ func legacyActionIndex2193(x protocol.StackRequestAction) (byte, bool) {
 	}
 }
 
-func makeAction2193(index byte) (protocol.StackRequestAction, bool) {
+func NewAction(index byte) (protocol.StackRequestAction, bool) {
 	switch index {
 	case 0:
 		return &protocol.TakeStackRequestAction{}, true
@@ -131,7 +131,7 @@ func StackRequestAction2193(io protocol.IO, x *protocol.StackRequestAction) {
 	var id uint8
 	if *x != nil {
 		var ok bool
-		id, ok = legacyActionIndex2193(*x)
+		id, ok = ActionIndex(*x)
 		if !ok {
 			io.InvalidValue(fmt.Sprintf("%T", *x), "2193 stack action", "unsupported action type")
 			return
@@ -150,7 +150,7 @@ func StackRequestAction2193(io protocol.IO, x *protocol.StackRequestAction) {
 	}
 	id = byte(variant)
 	if *x == nil {
-		a, ok := makeAction2193(id)
+		a, ok := NewAction(id)
 		if !ok {
 			io.UnknownEnumOption(id, "2193 stack action")
 			return

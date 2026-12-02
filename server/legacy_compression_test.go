@@ -123,7 +123,7 @@ func TestLegacyCompressionNegotiation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer listener.Close()
-	for _, id := range []int32{589, 594, 598, 618, 622, 630, 649, 2223, 2225} {
+	for _, id := range []int32{589, 594, 598, 618, 622, 630, 649, 2216, 2223, 2225} {
 		checkNetworkSettings(t, listener.Addr().String(), id)
 	}
 }

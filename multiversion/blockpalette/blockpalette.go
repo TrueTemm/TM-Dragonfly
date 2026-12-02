@@ -103,7 +103,7 @@ func init() {
 
 func Supported(proto uint32) bool {
 	switch proto {
-	case 2168, 2169, 2193, 2223:
+	case 2168, 2169, 2193, 2216, 2223:
 		return true
 	}
 	_, ok := palettes[proto]

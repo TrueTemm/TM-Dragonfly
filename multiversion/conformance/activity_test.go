@@ -149,7 +149,7 @@ func TestHistoricalSwingActivity(t *testing.T) {
 				if p.ID() >= 898 {
 					want = modern["animate_"+name]
 				}
-				if p.ID() >= 2223 {
+				if p.ID() >= 2216 {
 					want = append(append([]byte(nil), want...), 1)
 				}
 				if !bytes.Equal(buf.Bytes(), want) {
@@ -168,7 +168,7 @@ func TestHistoricalSwingActivity(t *testing.T) {
 				if p.ID() >= 898 && got.SwingSource != source.SwingSource {
 					t.Fatal("swing source lost")
 				}
-				if p.ID() < 2223 && got.Hand != 0 {
+				if p.ID() < 2216 && got.Hand != 0 {
 					t.Fatal("legacy packet has a hand field")
 				}
 			}
