@@ -55,3 +55,17 @@ func (Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet
 func (Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
 	return convertFromLatest(pk)
 }
+
+type Preview2223 struct{ Protocol }
+
+func (Preview2223) ID() int32 { return 2223 }
+
+func (Preview2223) Ver() string { return "1.26.60.29" }
+
+func (p Preview2223) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
+	out := p.Protocol.ConvertFromLatest(pk, conn)
+	if sg, ok := out[0].(*packet.StartGame); ok {
+		sg.BaseGameVersion, sg.GameVersion = p.Ver(), p.Ver()
+	}
+	return out
+}

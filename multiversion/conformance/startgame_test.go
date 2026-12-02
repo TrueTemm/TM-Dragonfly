@@ -58,7 +58,7 @@ import (
 func protocols() []minecraft.Protocol {
 	return []minecraft.Protocol{
 		v630.Protocol{Version: 589}, v630.Protocol{Version: 594}, v630.Protocol{Version: 598}, v630.Protocol{Version: 618}, v630.Protocol{Version: 622}, v630.Protocol{}, v649.Protocol{}, v662.Protocol{}, v671.Protocol{}, v685.Protocol{}, v686.Protocol{}, v712.Protocol{}, v729.Protocol{}, v748.Protocol{}, v766.Protocol{}, v776.Protocol{}, v786.Protocol{}, v800.Protocol{}, v818.Protocol{}, v819.Protocol{},
-		v827.Protocol{}, v844.Protocol{}, v859.Protocol{}, v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{}, v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{}, v2169.Protocol{}, v2193.Protocol{}, native.Protocol{},
+		v827.Protocol{}, v844.Protocol{}, v859.Protocol{}, v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{}, v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{}, v2169.Protocol{}, v2193.Protocol{}, native.Preview2223{}, native.Protocol{},
 	}
 }
 
@@ -114,5 +114,17 @@ func TestStartGameReportsOwnVersion(t *testing.T) {
 			continue
 		}
 		seen[base.String()] = proto.ID()
+	}
+}
+
+func TestPreview2223StartGameVersion(t *testing.T) {
+	p := native.Preview2223{}
+	source := &packet.StartGame{BaseGameVersion: "1.26.60", GameVersion: "1.26.60"}
+	got := p.ConvertFromLatest(source, nil)[0].(*packet.StartGame)
+	if got.BaseGameVersion != p.Ver() || got.GameVersion != p.Ver() {
+		t.Fatalf("preview version = %q / %q", got.BaseGameVersion, got.GameVersion)
+	}
+	if source.GameVersion != "1.26.60" {
+		t.Fatal("source game version changed")
 	}
 }
