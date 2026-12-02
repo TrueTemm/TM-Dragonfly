@@ -27,11 +27,19 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"fmt"
 	"math/big"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/df-mc/go-nethernet"
+	"github.com/df-mc/go-nethernet/endpoint"
+	"github.com/sandertv/gophertunnel/minecraft"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 func TestNetherNetSharedSignalingPort(t *testing.T) {
@@ -93,5 +101,66 @@ func TestNetherNetSharedSignalingPort(t *testing.T) {
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("%s: status %d", tc.url, resp.StatusCode)
 		}
+	}
+}
+
+func TestModernPreviewsSpawnOnNetherNet(t *testing.T) {
+	cfg := (UserConfig{}).minecraftListenConfig(Config{
+		Compression: packet.SnappyCompression, AuthDisabled: true, Allower: allower{},
+	})
+	for _, id := range []int32{2192, 2207, 2208, 2211, 2216, 2223} {
+		t.Run(fmt.Sprint(id), func(t *testing.T) {
+			index := slices.IndexFunc(cfg.AcceptedProtocols, func(p minecraft.Protocol) bool { return p.ID() == id })
+			if index < 0 {
+				t.Fatalf("protocol %d missing from listener", id)
+			}
+			p := cfg.AcceptedProtocols[index]
+			handler := endpoint.NewHandler()
+			signaling := httptest.NewServer(handler)
+			defer signaling.Close()
+			server := minecraft.NetherNet{
+				Signaling: handler, ListenConfig: nethernet.ListenConfig{DisableTrickleICE: true, AllowAnonymous: true},
+			}
+			listener, err := cfg.ListenNetwork(server, handler.NetworkID())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer listener.Close()
+
+			done, release := make(chan error, 1), make(chan struct{})
+			defer close(release)
+			go func() {
+				conn, err := listener.Accept()
+				if err != nil {
+					done <- err
+					return
+				}
+				defer conn.Close()
+				done <- conn.(*minecraft.Conn).StartGameTimeout(minecraft.GameData{
+					WorldName: "Preview", EntityUniqueID: 1, EntityRuntimeID: 1,
+				}, 5*time.Second)
+				<-release
+			}()
+
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			dialer := minecraft.Dialer{Protocol: p, EnableLegacyAuth: true}
+			client, err := dialer.DialContextNetwork(ctx, minecraft.NetherNet{
+				Signaling: endpoint.NewClient(), Dialer: nethernet.Dialer{DisableTrickleICE: true},
+			}, signaling.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			if err := client.DoSpawnContext(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if err := <-done; err != nil {
+				t.Fatal(err)
+			}
+			if got := client.GameData().BaseGameVersion; got != p.Ver() {
+				t.Fatalf("base game version = %q, want %q", got, p.Ver())
+			}
+		})
 	}
 }
