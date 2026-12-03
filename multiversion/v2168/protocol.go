@@ -27,11 +27,21 @@ import (
 	"github.com/df-mc/dragonfly/multiversion/v2169"
 )
 
-type Protocol struct{}
+type Protocol struct{ Preview27 bool }
 
-func (Protocol) ID() int32 { return 2168 }
+func (p Protocol) ID() int32 {
+	if p.Preview27 {
+		return 2164
+	}
+	return 2168
+}
 
-func (Protocol) Ver() string { return "1.26.44" }
+func (p Protocol) Ver() string {
+	if p.Preview27 {
+		return "1.26.40.27"
+	}
+	return "1.26.44"
+}
 
 func (Protocol) Packets(listener bool) packet.Pool {
 	if listener {
@@ -40,12 +50,12 @@ func (Protocol) Packets(listener bool) packet.Pool {
 	return NewServerPool()
 }
 
-func (Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
-	return v2169.Reader2169{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: 2168}
+func (p Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
+	return v2169.Reader2169{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: uint32(p.ID())}
 }
 
-func (Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
-	return v2169.Writer2169{Writer: protocol.NewWriter(w, shieldID), Proto: 2168}
+func (p Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
+	return v2169.Writer2169{Writer: protocol.NewWriter(w, shieldID), Proto: uint32(p.ID())}
 }
 
 func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {

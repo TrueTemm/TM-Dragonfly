@@ -99,11 +99,12 @@ func init() {
 	palettes[uint32(protocol.CurrentProtocol)] = &palette{}
 	palettes[860] = palettes[859]
 	statePalettes[860] = statePalettes[859]
+	statePalettes[2164] = statePalettes[2168]
 }
 
 func Supported(proto uint32) bool {
 	switch proto {
-	case 2168, 2169, 2171, 2177, 2181, 2187, 2192, 2193, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269:
+	case 2164, 2168, 2169, 2171, 2177, 2181, 2187, 2192, 2193, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269:
 		return true
 	}
 	_, ok := palettes[proto]
