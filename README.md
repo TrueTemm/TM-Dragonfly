@@ -43,6 +43,9 @@ go run .
 A `config.toml` and `ops.yml` are written on first start. Type `stop` or press **ctrl+c** to shut
 down. Release build: `go build -o tm-dragonfly .`
 
+Set `Name` under `[Server]` in `config.toml` to change the server name shown in the server list.
+The default is `TM-Dragonfly Server`.
+
 Set `EnablePreviews = true` under `[Network]` in `config.toml` to enable the supported Beta and
 Preview protocols. Preview support is off by default.
 

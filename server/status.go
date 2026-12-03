@@ -24,14 +24,13 @@ import (
 )
 
 type statusProvider struct {
+	name, subName string
 }
 
-func (statusProvider) ServerStatus(playerCount, maxPlayers int) minecraft.ServerStatus {
-	name, sub := srvID(), srvSub()
-	assertBrand(name, sub) // cross-check the brand on every ping
+func (p statusProvider) ServerStatus(playerCount, maxPlayers int) minecraft.ServerStatus {
 	return minecraft.ServerStatus{
-		ServerName:    name,
-		ServerSubName: sub,
+		ServerName:    p.name,
+		ServerSubName: p.subName,
 		PlayerCount:   playerCount,
 		MaxPlayers:    maxPlayers,
 	}
