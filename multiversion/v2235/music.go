@@ -72,16 +72,20 @@ func (*MusicPlaybackResponse) ID() uint32 { return idMusicPlaybackResponse }
 
 func (pk *MusicPlaybackResponse) Marshal(io protocol.IO) {
 	io.Uint32(&pk.RequestID)
-	source := uint32(pk.Source)
-	io.Varuint32(&source)
-	if source > 1 {
-		io.UnknownEnumOption(source, "music playback source")
-		return
-	}
-	pk.Source = uint8(source)
+	musicState(io, &pk.Source)
 	io.String(&pk.SharedMetadata)
 	io.String(&pk.PlaybackContent)
 	if len(pk.SharedMetadata) > 32768 || len(pk.PlaybackContent) > 32768 {
 		io.InvalidValue(pk.RequestID, "music playback response", "signed content too long")
 	}
+}
+
+func musicState(io protocol.IO, state *uint8) {
+	value := uint32(*state)
+	io.Varuint32(&value)
+	if value > 3 {
+		io.UnknownEnumOption(value, "music playback state")
+		return
+	}
+	*state = uint8(value)
 }

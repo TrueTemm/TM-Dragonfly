@@ -163,3 +163,53 @@ func TestDiscPressKeepsReservedActionLayout(t *testing.T) {
 		t.Fatal("disc press did not round trip")
 	}
 }
+
+func TestPreview2250TextQueue(t *testing.T) {
+	p := Protocol{Version: 2250}
+	source := &packet.Text{
+		TextType: packet.TextTypeJukeboxPopup, Message: "record", Parameters: []string{"disc"}, XUID: "42",
+	}
+	out := p.ConvertFromLatest(source, nil)[0].(*text2250)
+	out.queue = protocol.Option(true)
+	buf := new(bytes.Buffer)
+	out.Marshal(p.NewWriter(buf, 0))
+	want := []byte{0, 2, 4, 6, 'r', 'e', 'c', 'o', 'r', 'd', 1, 4, 'd', 'i', 's', 'c', 1, 1, 2, '4', '2', 0, 0}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("queued text = %x, want %x", buf.Bytes(), want)
+	}
+	in := p.Packets(true)[packet.IDText]().(*text2250)
+	in.Marshal(p.NewReader(buf, 0, true))
+	queue, present := in.queue.Value()
+	if buf.Len() != 0 || !present || !queue || in.XUID != "42" || len(in.Parameters) != 1 {
+		t.Fatalf("queued text decoded as %#v", in)
+	}
+}
+
+func TestPreview2250AppendsDelayAndTransferSettings(t *testing.T) {
+	p := Protocol{Version: 2250}
+	for _, test := range []struct {
+		stable, preview packet.Packet
+		suffix          []byte
+	}{
+		{&packet.PlaySound{}, &playSound2250{startDelay: protocol.Option(float32(0.5))}, []byte{1, 0, 0, 0, 0x3f}},
+		{&packet.Transfer{}, &transfer2250{settings: protocol.Option(transferSettings{
+			title: protocol.Option("join"),
+		})}, []byte{1, 1, 4, 'j', 'o', 'i', 'n', 0, 0, 0, 0, 0, 0}},
+		{&packet.SetPassengerOfBlock{Data: protocol.Option(protocol.PassengerOfBlockData{})},
+			&passenger2250{SetPassengerOfBlock: packet.SetPassengerOfBlock{Data: protocol.Option(protocol.PassengerOfBlockData{})},
+				blockType: 0x201}, []byte{1, 2, 0, 0, 0, 0, 0, 0}},
+	} {
+		stable, preview := new(bytes.Buffer), new(bytes.Buffer)
+		test.stable.Marshal(protocol.NewWriter(stable, 0))
+		test.preview.Marshal(p.NewWriter(preview, 0))
+		want := append(stable.Bytes(), test.suffix...)
+		if !bytes.Equal(preview.Bytes(), want) {
+			t.Fatalf("packet %d = %x, want %x", test.preview.ID(), preview.Bytes(), want)
+		}
+		in := p.Packets(false)[test.preview.ID()]()
+		in.Marshal(p.NewReader(preview, 0, true))
+		if preview.Len() != 0 {
+			t.Fatalf("packet %d left %d bytes", in.ID(), preview.Len())
+		}
+	}
+}

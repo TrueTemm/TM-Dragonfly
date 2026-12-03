@@ -35,7 +35,7 @@ type Protocol struct {
 
 func (p Protocol) ID() int32 {
 	switch p.Version {
-	case 2238, 2239:
+	case 2238, 2239, 2250:
 		return p.Version
 	default:
 		return Proto
@@ -48,6 +48,8 @@ func (p Protocol) Ver() string {
 		return "1.26.70.21"
 	case 2239:
 		return "1.26.70.22"
+	case 2250:
+		return "1.26.70.23"
 	default:
 		return "1.26.70.20"
 	}
@@ -74,6 +76,21 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 		pool[packet.IDStartGame] = func() packet.Packet { return &startGame{} }
 		pool[packet.IDCommandOutput] = func() packet.Packet { return &commandOutput{} }
 	}
+	if p.ID() >= 2250 {
+		pool[packet.IDText] = func() packet.Packet { return &text2250{} }
+		delete(pool, packet.IDServerBoundDataStore)
+		delete(pool, packet.IDClientBoundDataStore)
+		if listener {
+			pool[idToggleArmour] = func() packet.Packet { return &toggleArmour{} }
+		} else {
+			pool[packet.IDAddActor] = func() packet.Packet { return &addActor2250{} }
+			pool[packet.IDAddPlayer] = func() packet.Packet { return &addPlayer2250{} }
+			pool[packet.IDSetPassengerOfBlock] = func() packet.Packet { return &passenger2250{} }
+			pool[packet.IDPlaySound] = func() packet.Packet { return &playSound2250{} }
+			pool[packet.IDTransfer] = func() packet.Packet { return &transfer2250{} }
+			pool[idMusicFailure] = func() packet.Packet { return &musicFailure{} }
+		}
+	}
 	return pool
 }
 
@@ -94,6 +111,20 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 		return []packet.Packet{&pk.StructureBlockUpdate.StructureBlockUpdate}
 	case *resourcePackStack:
 		return []packet.Packet{&pk.ResourcePackStack}
+	case *text2250:
+		return []packet.Packet{&pk.Text}
+	case *playSound2250:
+		return []packet.Packet{&pk.PlaySound}
+	case *transfer2250:
+		return []packet.Packet{&pk.Transfer}
+	case *addActor2250:
+		return []packet.Packet{&pk.AddActor}
+	case *addPlayer2250:
+		return []packet.Packet{&pk.AddPlayer}
+	case *passenger2250:
+		return []packet.Packet{&pk.SetPassengerOfBlock}
+	case *musicFailure, *toggleArmour:
+		return nil
 	case *chat:
 		return nil // managed chat is disabled
 	}
@@ -102,6 +133,24 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 
 func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
 	out := p.Protocol.ConvertFromLatest(pk, conn)
+	if p.ID() >= 2250 {
+		switch pk := out[0].(type) {
+		case *packet.Text:
+			return []packet.Packet{&text2250{Text: *pk}}
+		case *packet.PlaySound:
+			return []packet.Packet{&playSound2250{PlaySound: *pk}}
+		case *packet.Transfer:
+			return []packet.Packet{&transfer2250{Transfer: *pk}}
+		case *packet.AddActor:
+			return []packet.Packet{&addActor2250{AddActor: *pk}}
+		case *packet.AddPlayer:
+			return []packet.Packet{&addPlayer2250{AddPlayer: *pk}}
+		case *packet.SetPassengerOfBlock:
+			return []packet.Packet{&passenger2250{SetPassengerOfBlock: *pk}}
+		case *packet.ClientBoundDataStore, *packet.ServerBoundDataStore:
+			return nil
+		}
+	}
 	switch pk := out[0].(type) {
 	case *packet.StartGame:
 		pk.BaseGameVersion, pk.GameVersion = p.Ver(), p.Ver()
