@@ -85,9 +85,12 @@ func TestCommandDataFamilyAt898(t *testing.T) {
 				t.Fatalf("protocol %v: %T converted into %v packets, want 1", proto.ID(), pk, len(out))
 			}
 			latest := isLatest(out[0])
-			if want := proto.ID() >= 898; latest != want {
-				t.Errorf("protocol %v: %T is emitted as %T (latest=%v), want latest=%v — protocol/command.go's "+
-					"nested types changed at 898", proto.ID(), pk, out[0], latest, want)
+			want := proto.ID() >= 898
+			if _, output := pk.(*packet.CommandOutput); output && proto.ID() >= 2235 {
+				want = false // optional raw message
+			}
+			if latest != want {
+				t.Errorf("protocol %v: %T is emitted as %T (latest=%v), want latest=%v", proto.ID(), pk, out[0], latest, want)
 			}
 		}
 	}

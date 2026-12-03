@@ -108,7 +108,7 @@ func TestModernPreviewsSpawnOnNetherNet(t *testing.T) {
 	cfg := (UserConfig{}).minecraftListenConfig(Config{
 		Compression: packet.SnappyCompression, AuthDisabled: true, Allower: allower{},
 	})
-	for _, id := range []int32{2192, 2207, 2208, 2211, 2216, 2223} {
+	for _, id := range []int32{2192, 2207, 2208, 2211, 2216, 2223, 2235} {
 		t.Run(fmt.Sprint(id), func(t *testing.T) {
 			index := slices.IndexFunc(cfg.AcceptedProtocols, func(p minecraft.Protocol) bool { return p.ID() == id })
 			if index < 0 {

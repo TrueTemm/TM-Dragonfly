@@ -1,0 +1,100 @@
+/*
+ _____               _____
+|_   _| __ _   _  __|_   _|__ _ __ ___  _ __ ___
+  | || '__| | | |/ _ \| |/ _ \ '_ ` _ \| '_ ` _ \
+  | || |  | |_| |  __/| |  __/ | | | | | | | | | |
+  |_||_|   \__,_|\___||_|\___|_| |_| |_|_| |_| |_|
+
+ _____ __  __       ____                               __ _
+|_   _|  \/  |     |  _ \ _ __ __ _  __ _  ___  _ __  / _| |_   _
+  | | | |\/| |_____| | | | '__/ _` |/ _` |/ _ \| '_ \| |_| | | | |
+  | | | |  | |_____| |_| | | | (_| | (_| | (_) | | | |  _| | |_| |
+  |_| |_|  |_|     |____/|_|  \__,_|\__, |\___/|_| |_|_| |_|\__, |
+                                    |___/                   |___/
+
+@author TrueTemm
+@link   https://github.com/TrueTemm
+TM-Dragonfly Project
+*/
+
+package v2235
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/df-mc/dragonfly/multiversion/native"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
+)
+
+func TestCommandMessageHasOptionalRawText(t *testing.T) {
+	message := commandMessage{
+		CommandOutputMessage: protocol.CommandOutputMessage{Message: "ok", Success: true},
+		raw:                  protocol.Option("{}"),
+	}
+	buf := new(bytes.Buffer)
+	message.Marshal(protocol.NewWriter(buf, 0))
+	want := []byte{2, 'o', 'k', 1, 0, 1, 2, '{', '}'}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("command message = %x, want %x", buf.Bytes(), want)
+	}
+	var got commandMessage
+	got.Marshal(protocol.NewReader(buf, 0, true))
+	raw, present := got.raw.Value()
+	if buf.Len() != 0 || !present || raw != "{}" || got.Message != "ok" || !got.Success {
+		t.Fatalf("command message decoded as %#v", got)
+	}
+}
+
+func TestJoinInformationHasManagedChatSlot(t *testing.T) {
+	p := Protocol{}
+	source := &packet.StartGame{
+		GameRules:             []protocol.GameRule{{Name: "doDaylightCycle", Value: true}},
+		ServerJoinInformation: protocol.Option(protocol.ServerJoinInformation{}),
+		ServerID:              "preview",
+	}
+	out := p.ConvertFromLatest(source, nil)[0].(*startGame)
+	stable, preview := new(bytes.Buffer), new(bytes.Buffer)
+	out.StartGame.Marshal((native.Protocol{}).NewWriter(stable, 0))
+	out.Marshal(p.NewWriter(preview, 0))
+	tail := []byte{0, 0, 0, 7, 'p', 'r', 'e', 'v', 'i', 'e', 'w', 0, 0, 0}
+	if !bytes.HasSuffix(stable.Bytes(), tail) {
+		t.Fatalf("unexpected stable join information: %x", stable.Bytes())
+	}
+	offset := stable.Len() - len(tail) + 3
+	want := append(append([]byte(nil), stable.Bytes()[:offset]...), 0)
+	want = append(want, stable.Bytes()[offset:]...)
+	if !bytes.Equal(preview.Bytes(), want) {
+		t.Fatalf("preview join information = %x, want %x", preview.Bytes(), want)
+	}
+	in := p.Packets(false)[packet.IDStartGame]()
+	in.Marshal(p.NewReader(preview, 0, true))
+	got := p.ConvertToLatest(in, nil)[0].(*packet.StartGame)
+	if preview.Len() != 0 || got.ServerID != source.ServerID || len(got.GameRules) != 1 || got.GameVersion != p.Ver() {
+		t.Fatalf("start game decoded as %#v", got)
+	}
+}
+
+func TestBlockUpdatesKeepPreviewFlags(t *testing.T) {
+	p := Protocol{}
+	for _, check := range []struct {
+		stable, preview packet.Packet
+	}{
+		{&packet.CommandBlockUpdate{}, &commandBlockUpdate{rawOutput: true}},
+		{&native.StructureBlockUpdate{}, &structureBlockUpdate{keepVoid: true}},
+	} {
+		stable, preview := new(bytes.Buffer), new(bytes.Buffer)
+		check.stable.Marshal(protocol.NewWriter(stable, 0))
+		check.preview.Marshal(protocol.NewWriter(preview, 0))
+		want := append(stable.Bytes(), 1)
+		if !bytes.Equal(preview.Bytes(), want) {
+			t.Fatalf("packet %d = %x, want %x", check.preview.ID(), preview.Bytes(), want)
+		}
+		in := p.Packets(true)[check.preview.ID()]()
+		in.Marshal(p.NewReader(preview, 0, true))
+		if preview.Len() != 0 {
+			t.Fatalf("packet %d left %d bytes", in.ID(), preview.Len())
+		}
+	}
+}
