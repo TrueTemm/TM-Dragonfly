@@ -86,8 +86,33 @@ func (uc UserConfig) minecraftListenConfig(conf Config) minecraft.ListenConfig {
 		Allow:      conf.Allower.Allow,
 		HTTPClient: authClient,
 
-		AcceptedProtocols: []minecraft.Protocol{v630.Protocol{Version: 589}, v630.Protocol{Version: 594}, v630.Protocol{Version: 598}, v630.Protocol{Version: 618}, v630.Protocol{Version: 622}, v630.Protocol{}, v649.Protocol{}, v662.Protocol{}, v671.Protocol{}, v685.Protocol{}, v686.Protocol{}, v712.Protocol{}, v729.Protocol{}, v748.Protocol{}, v766.Protocol{}, v776.Protocol{}, v786.Protocol{}, v800.Protocol{}, v818.Protocol{}, v819.Protocol{}, v827.Protocol{}, v844.Protocol{}, v859.Protocol{}, v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{}, v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{Preview27: true}, v2168.Protocol{}, v2169.Protocol{}, v2169.Protocol{Version: 2171}, v2169.Protocol{Version: 2177}, v2169.Protocol{Version: 2181}, v2169.Protocol{Version: 2187}, v2193.Preview2192{}, v2193.Protocol{}, v2216.Protocol{Version: 2207}, v2216.Protocol{Version: 2208}, v2216.Protocol{Version: 2211}, v2216.Protocol{}, native.Preview2223{}, native.Protocol{}, v2235.Protocol{}, v2235.Protocol{Version: 2238}, v2235.Protocol{Version: 2239}, v2235.Protocol{Version: 2250}, v2235.Protocol{Version: 2259}, v2235.Protocol{Version: 2269}},
+		AcceptedProtocols: uc.acceptedProtocols(),
 	}
+}
+
+func (uc UserConfig) acceptedProtocols() []minecraft.Protocol {
+	stable := []minecraft.Protocol{
+		v630.Protocol{Version: 589}, v630.Protocol{Version: 594}, v630.Protocol{Version: 618},
+		v630.Protocol{Version: 622}, v630.Protocol{}, v649.Protocol{}, v662.Protocol{},
+		v671.Protocol{}, v685.Protocol{}, v686.Protocol{}, v712.Protocol{}, v729.Protocol{},
+		v748.Protocol{}, v766.Protocol{}, v776.Protocol{}, v786.Protocol{}, v800.Protocol{},
+		v818.Protocol{}, v819.Protocol{}, v827.Protocol{}, v844.Protocol{}, v859.Protocol{},
+		v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{},
+		v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{}, v2169.Protocol{},
+		v2193.Protocol{}, native.Protocol{},
+	}
+	if uc.Network.EnablePreviews {
+		stable = append(stable,
+			v630.Protocol{Version: 598}, v2168.Protocol{Preview27: true},
+			v2169.Protocol{Version: 2171}, v2169.Protocol{Version: 2177}, v2169.Protocol{Version: 2181},
+			v2169.Protocol{Version: 2187}, v2193.Preview2192{}, v2216.Protocol{Version: 2207},
+			v2216.Protocol{Version: 2208}, v2216.Protocol{Version: 2211}, v2216.Protocol{},
+			native.Preview2223{}, v2235.Protocol{}, v2235.Protocol{Version: 2238},
+			v2235.Protocol{Version: 2239}, v2235.Protocol{Version: 2250},
+			v2235.Protocol{Version: 2259}, v2235.Protocol{Version: 2269},
+		)
+	}
+	return stable
 }
 
 func (uc UserConfig) sharedRakNetListener(conf Config, shared *sharedGameUDP) (Listener, error) {

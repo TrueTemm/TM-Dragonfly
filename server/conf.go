@@ -190,8 +190,9 @@ func (conf Config) New() *Server {
 
 type UserConfig struct {
 	Network struct {
-		Address   string
-		NetherNet struct {
+		Address        string
+		EnablePreviews bool
+		NetherNet      struct {
 			Enabled     bool
 			Certificate string
 			PrivateKey  string

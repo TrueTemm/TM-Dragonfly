@@ -48,7 +48,9 @@ func TestLegacySpawnPacketOrder(t *testing.T) {
 	for _, id := range []int32{589, 594, 598, 618, 622, 630} {
 		t.Run(fmt.Sprint(id), func(t *testing.T) {
 			conf := Config{Compression: packet.SnappyCompression, AuthDisabled: true, Allower: allower{}}
-			cfg := (UserConfig{}).minecraftListenConfig(conf)
+			uc := DefaultConfig()
+			uc.Network.EnablePreviews = true
+			cfg := uc.minecraftListenConfig(conf)
 			listener, err := cfg.ListenNetwork(legacyRakNet{Network: rakNetNetwork(nil)}, "127.0.0.1:0")
 			if err != nil {
 				t.Fatal(err)
@@ -117,7 +119,9 @@ func TestLegacySpawnPacketOrder(t *testing.T) {
 
 func TestLegacyCompressionNegotiation(t *testing.T) {
 	conf := Config{Compression: packet.SnappyCompression, AuthDisabled: true, Allower: allower{}}
-	cfg := (UserConfig{}).minecraftListenConfig(conf)
+	uc := DefaultConfig()
+	uc.Network.EnablePreviews = true
+	cfg := uc.minecraftListenConfig(conf)
 	listener, err := cfg.ListenNetwork(legacyRakNet{Network: rakNetNetwork(nil)}, "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

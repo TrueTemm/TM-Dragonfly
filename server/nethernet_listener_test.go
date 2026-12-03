@@ -105,7 +105,9 @@ func TestNetherNetSharedSignalingPort(t *testing.T) {
 }
 
 func TestModernPreviewsSpawnOnNetherNet(t *testing.T) {
-	cfg := (UserConfig{}).minecraftListenConfig(Config{
+	uc := DefaultConfig()
+	uc.Network.EnablePreviews = true
+	cfg := uc.minecraftListenConfig(Config{
 		Compression: packet.SnappyCompression, AuthDisabled: true, Allower: allower{},
 	})
 	for _, id := range []int32{2164, 2171, 2177, 2181, 2187, 2192, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269} {
@@ -162,5 +164,42 @@ func TestModernPreviewsSpawnOnNetherNet(t *testing.T) {
 				t.Fatalf("base game version = %q, want %q", got, p.Ver())
 			}
 		})
+	}
+}
+
+func TestPreviewProtocolsOptIn(t *testing.T) {
+	uc := DefaultConfig()
+	if uc.Network.EnablePreviews {
+		t.Fatal("previews enabled by default")
+	}
+	ids := make(map[int32]bool)
+	for _, p := range uc.acceptedProtocols() {
+		ids[p.ID()] = true
+	}
+	for _, id := range []int32{589, 630, 819, 860, 2168, 2169, 2193, 2225} {
+		if !ids[id] {
+			t.Errorf("stable protocol %d missing by default", id)
+		}
+	}
+	previewIDs := []int32{598, 2164, 2171, 2177, 2181, 2187, 2192, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269}
+	for _, id := range previewIDs {
+		if ids[id] {
+			t.Errorf("preview protocol %d enabled by default", id)
+		}
+	}
+	uc.Network.EnablePreviews = true
+	for _, p := range uc.acceptedProtocols() {
+		delete(ids, p.ID())
+	}
+	if len(ids) != 0 {
+		t.Fatalf("enabling previews removed stable protocols: %v", ids)
+	}
+	for _, p := range uc.acceptedProtocols() {
+		ids[p.ID()] = true
+	}
+	for _, id := range previewIDs {
+		if !ids[id] {
+			t.Errorf("preview protocol %d missing after opt-in", id)
+		}
 	}
 }
