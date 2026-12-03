@@ -19,59 +19,7 @@ TM-Dragonfly Project
 
 package v2169
 
-import (
-	"github.com/sandertv/gophertunnel/minecraft/protocol"
-	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
-)
+import "github.com/df-mc/dragonfly/multiversion/v2193"
 
-type EntityDiagnosticTimingInfo struct {
-	protocol.EntityDiagnosticTimingInfo
-	withLocation bool
-}
-
-func (x *EntityDiagnosticTimingInfo) Marshal(r protocol.IO) {
-	r.String(&x.DisplayName)
-	r.String(&x.Entity)
-	r.Uint64(&x.DurationNanos)
-	r.Uint8(&x.PercentOfTotal)
-	if x.withLocation {
-		position, _ := x.Position.Value()
-		dimension, _ := x.Dimension.Value()
-		r.Vec3(&position)
-		r.String(&dimension)
-		x.Position, x.Dimension = protocol.Option(position), protocol.Option(dimension)
-	}
-}
-
-type ServerBoundDiagnostics struct {
-	packet.ServerBoundDiagnostics
-	withEntityLocation bool
-}
-
-func (pk *ServerBoundDiagnostics) Marshal(io protocol.IO) {
-	io.Float32(&pk.AverageFramesPerSecond)
-	io.Float32(&pk.AverageServerSimTickTime)
-	io.Float32(&pk.AverageClientSimTickTime)
-	io.Float32(&pk.AverageBeginFrameTime)
-	io.Float32(&pk.AverageInputTime)
-	io.Float32(&pk.AverageRenderTime)
-	io.Float32(&pk.AverageEndFrameTime)
-	io.Float32(&pk.AverageRemainderTimePercent)
-	io.Float32(&pk.AverageUnaccountedTimePercent)
-	protocol.Slice(io, &pk.MemoryCategoryValues)
-	protocol.FuncSlice(io, &pk.EntityDiagnostics, func(entity *protocol.EntityDiagnosticTimingInfo) {
-		entry := EntityDiagnosticTimingInfo{EntityDiagnosticTimingInfo: *entity, withLocation: pk.withEntityLocation}
-		entry.Marshal(io)
-		*entity = entry.EntityDiagnosticTimingInfo
-	})
-	protocol.Slice(io, &pk.SystemDiagnostics)
-	cats, _ := pk.SystemCategories.Value()
-	protocol.Slice(io, &cats)
-	pk.SystemCategories = protocol.Option(cats)
-	protocol.Slice(io, &pk.WhiskerScopes)
-}
-
-func toLatestServerBoundDiagnostics(pk *ServerBoundDiagnostics) *packet.ServerBoundDiagnostics {
-	out := pk.ServerBoundDiagnostics
-	return &out
-}
+type EntityDiagnosticTimingInfo = v2193.EntityDiagnosticTimingInfo
+type ServerBoundDiagnostics = v2193.ServerBoundDiagnostics

@@ -61,7 +61,7 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 	if p.ID() >= 2177 {
 		pool[packet.IDSetPlayerFurnaceOptions] = func() packet.Packet { return &packet.SetPlayerFurnaceOptions{} }
 		pool[packet.IDServerBoundDiagnostics] = func() packet.Packet {
-			return &ServerBoundDiagnostics{withEntityLocation: true}
+			return &ServerBoundDiagnostics{WithEntityLocation: true}
 		}
 		pool[packet.IDMoveActorDelta] = func() packet.Packet { return &packet.MoveActorDelta{} }
 	}

@@ -71,7 +71,7 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 	case *packet.InventoryTransaction:
 		return []packet.Packet{fromLatestInventoryTransaction(pk)}, true
 	case *packet.ServerBoundDiagnostics:
-		return []packet.Packet{&ServerBoundDiagnostics{ServerBoundDiagnostics: *pk, withEntityLocation: proto >= 2177}}, true
+		return []packet.Packet{&ServerBoundDiagnostics{ServerBoundDiagnostics: *pk, WithEntityLocation: proto >= 2177}}, true
 	case *packet.SetPlayerFurnaceOptions:
 		if proto < 2177 {
 			return nil, true
@@ -101,7 +101,7 @@ func convertToLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok bo
 	case *dimensionData:
 		return []packet.Packet{&pk.DimensionData}, true
 	case *ServerBoundDiagnostics:
-		return []packet.Packet{toLatestServerBoundDiagnostics(pk)}, true
+		return []packet.Packet{&pk.ServerBoundDiagnostics}, true
 	}
 	return nil, false
 }

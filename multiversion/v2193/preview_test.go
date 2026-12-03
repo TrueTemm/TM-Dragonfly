@@ -45,3 +45,26 @@ func TestPreviewScoreRemoval(t *testing.T) {
 		t.Fatalf("score removal decoded as %#v", got)
 	}
 }
+
+func TestPreviewDiagnosticsEntityLocation(t *testing.T) {
+	for _, p := range []interface{ Packets(bool) packet.Pool }{Preview2192{}, Protocol{}} {
+		pk := p.Packets(true)[packet.IDServerBoundDiagnostics]().(*ServerBoundDiagnostics)
+		if !pk.WithEntityLocation {
+			t.Fatal("diagnostics pool omitted the required entity location")
+		}
+	}
+	data := []byte{1, 'a', 1, 'b', 42, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0x80, 0x3f, 0, 0, 0, 0, 0, 0, 0, 0, 7, 'n', 'e', 't', 'h', 'e', 'r', 'x'}
+	in := &EntityDiagnosticTimingInfo{withLocation: true}
+	buf := bytes.NewBuffer(data)
+	in.Marshal(protocol.NewReader(buf, 0, true))
+	position, hasPosition := in.Position.Value()
+	dimension, hasDimension := in.Dimension.Value()
+	if buf.Len() != 0 || !hasPosition || position[0] != 1 || !hasDimension || dimension != "netherx" || in.DurationNanos != 42 {
+		t.Fatalf("entity diagnostics decoded as %#v with %d bytes left", in, buf.Len())
+	}
+	out := new(bytes.Buffer)
+	in.Marshal(protocol.NewWriter(out, 0))
+	if !bytes.Equal(out.Bytes(), data) {
+		t.Fatalf("entity diagnostics = %x, want %x", out.Bytes(), data)
+	}
+}

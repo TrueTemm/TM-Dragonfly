@@ -94,6 +94,9 @@ func ApplyDeltas(p packet.Pool) {
 	p[packet.IDAddPlayer] = func() packet.Packet { return &AddPlayer{} }
 	p[packet.IDAnimate] = func() packet.Packet { return &Animate{} }
 	p[packet.IDLevelChunk] = func() packet.Packet { return &LevelChunk{} }
+	p[packet.IDServerBoundDiagnostics] = func() packet.Packet {
+		return &ServerBoundDiagnostics{WithEntityLocation: true}
+	}
 	p[packet.IDStartGame] = func() packet.Packet { return &StartGame{} }
 	p[packet.IDPlayerList] = func() packet.Packet { return &PlayerList{} }
 	p[packet.IDPlayerSkin] = func() packet.Packet { return &PlayerSkin{} }
@@ -122,6 +125,8 @@ func FromLatest(pk packet.Packet) (packet.Packet, bool) {
 		return &Animate{Animate: *pk}, true
 	case *packet.LevelChunk:
 		return &LevelChunk{*pk}, true
+	case *packet.ServerBoundDiagnostics:
+		return &ServerBoundDiagnostics{ServerBoundDiagnostics: *pk, WithEntityLocation: true}, true
 	case *packet.StartGame:
 		return &StartGame{*pk}, true
 	case *packet.PlayerList:
@@ -152,6 +157,8 @@ func ToLatest(pk packet.Packet) (packet.Packet, bool) {
 		return &pk.Animate, true
 	case *LevelChunk:
 		return &pk.LevelChunk, true
+	case *ServerBoundDiagnostics:
+		return &pk.ServerBoundDiagnostics, true
 	case *StartGame:
 		return &pk.StartGame, true
 	case *PlayerList:
