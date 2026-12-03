@@ -74,6 +74,30 @@ func (pk *playSound2250) Marshal(io protocol.IO) {
 	}
 }
 
+type playAudio2250 struct {
+	packet.ClientboundPlayAudioContent
+	startDelay        protocol.Optional[float32]
+	attachRuntimeID   protocol.Optional[uint64]
+	fadeOut           protocol.Optional[float32]
+	withAttachOptions bool
+	withFadeOut       bool
+}
+
+func (pk *playAudio2250) Marshal(io protocol.IO) {
+	io.String(&pk.SharedMetadata)
+	io.String(&pk.PlaybackContent)
+	io.String(&pk.PlaybackType)
+	sound := playSound2250{
+		PlaySound: pk.Sound, startDelay: pk.startDelay, attachRuntimeID: pk.attachRuntimeID,
+		withAttachOptions: pk.withAttachOptions,
+	}
+	sound.Marshal(io)
+	pk.Sound, pk.startDelay, pk.attachRuntimeID = sound.PlaySound, sound.startDelay, sound.attachRuntimeID
+	if pk.withFadeOut {
+		protocol.OptionalFunc(io, &pk.fadeOut, io.Float32)
+	}
+}
+
 type transfer2250 struct {
 	packet.Transfer
 	settings protocol.Optional[transferSettings]

@@ -35,7 +35,7 @@ type Protocol struct {
 
 func (p Protocol) ID() int32 {
 	switch p.Version {
-	case 2238, 2239, 2250, 2259:
+	case 2238, 2239, 2250, 2259, 2269:
 		return p.Version
 	default:
 		return Proto
@@ -52,6 +52,8 @@ func (p Protocol) Ver() string {
 		return "1.26.70.23"
 	case 2259:
 		return "1.26.70.26"
+	case 2269:
+		return "1.27.0.20"
 	default:
 		return "1.26.70.20"
 	}
@@ -75,7 +77,7 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 		if p.ID() >= 2239 {
 			pool[packet.IDResourcePackStack] = func() packet.Packet { return &resourcePackStack{} }
 		}
-		pool[packet.IDStartGame] = func() packet.Packet { return &startGame{} }
+		pool[packet.IDStartGame] = func() packet.Packet { return &startGame{withGlobalChat: p.ID() >= 2269} }
 		pool[packet.IDCommandOutput] = func() packet.Packet { return &commandOutput{} }
 	}
 	if p.ID() >= 2250 {
@@ -90,6 +92,9 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 			pool[packet.IDSetPassengerOfBlock] = func() packet.Packet { return &passenger2250{withPackUUID: p.ID() >= 2259} }
 			pool[packet.IDPlaySound] = func() packet.Packet { return &playSound2250{withAttachOptions: p.ID() >= 2259} }
 			pool[packet.IDTransfer] = func() packet.Packet { return &transfer2250{} }
+			pool[packet.IDClientboundPlayAudioContent] = func() packet.Packet {
+				return &playAudio2250{withAttachOptions: p.ID() >= 2259, withFadeOut: p.ID() >= 2269}
+			}
 			pool[idMusicFailure] = func() packet.Packet { return &musicFailure{} }
 		}
 	}
@@ -99,6 +104,9 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 			pool[packet.IDNetworkSettings] = func() packet.Packet { return &networkSettings2259{} }
 			pool[idVirtualContainerOpen] = func() packet.Packet { return &virtualContainerOpen{} }
 		}
+	}
+	if p.ID() >= 2269 {
+		delete(pool, packet.IDMotionPredictionHints)
 	}
 	return pool
 }
@@ -124,6 +132,8 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 		return []packet.Packet{&pk.Text}
 	case *playSound2250:
 		return []packet.Packet{&pk.PlaySound}
+	case *playAudio2250:
+		return []packet.Packet{&pk.ClientboundPlayAudioContent}
 	case *transfer2250:
 		return []packet.Packet{&pk.Transfer}
 	case *addActor2250:
@@ -143,6 +153,9 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 }
 
 func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
+	if p.ID() >= 2269 && pk.ID() == packet.IDMotionPredictionHints {
+		return nil
+	}
 	if p.ID() >= 2259 {
 		if settings, ok := pk.(*packet.NetworkSettings); ok {
 			return []packet.Packet{&networkSettings2259{NetworkSettings: *settings}}
@@ -155,6 +168,10 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 			return []packet.Packet{&text2250{Text: *pk}}
 		case *packet.PlaySound:
 			return []packet.Packet{&playSound2250{PlaySound: *pk, withAttachOptions: p.ID() >= 2259}}
+		case *packet.ClientboundPlayAudioContent:
+			return []packet.Packet{&playAudio2250{
+				ClientboundPlayAudioContent: *pk, withAttachOptions: p.ID() >= 2259, withFadeOut: p.ID() >= 2269,
+			}}
 		case *packet.Transfer:
 			return []packet.Packet{&transfer2250{Transfer: *pk}}
 		case *packet.AddActor:
@@ -170,7 +187,7 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 	switch pk := out[0].(type) {
 	case *packet.StartGame:
 		pk.BaseGameVersion, pk.GameVersion = p.Ver(), p.Ver()
-		return []packet.Packet{&startGame{StartGame: *pk}}
+		return []packet.Packet{&startGame{StartGame: *pk, withGlobalChat: p.ID() >= 2269}}
 	case *packet.ResourcePackStack:
 		stack := *pk
 		stack.BaseGameVersion = p.Ver()
@@ -204,7 +221,9 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 
 type startGame struct {
 	packet.StartGame
-	managedChat protocol.Optional[bool]
+	managedChat    protocol.Optional[bool]
+	globalChat     bool
+	withGlobalChat bool
 }
 
 func (pk *startGame) Marshal(io protocol.IO) {
@@ -233,7 +252,12 @@ type startGameIO struct {
 func (io startGameIO) String(value *string) {
 	if value == &io.packet.ServerID {
 		if _, ok := io.packet.ServerJoinInformation.Value(); ok {
-			protocol.OptionalFunc(io, &io.packet.managedChat, io.Bool)
+			protocol.OptionalFunc(io, &io.packet.managedChat, func(enabled *bool) {
+				io.Bool(enabled)
+				if io.packet.withGlobalChat {
+					io.Bool(&io.packet.globalChat)
+				}
+			})
 		}
 	}
 	io.IO.String(value)

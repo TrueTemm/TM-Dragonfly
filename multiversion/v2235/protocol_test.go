@@ -266,3 +266,57 @@ func TestPreview2259SoundAttachment(t *testing.T) {
 		t.Fatalf("attached sound decoded as %#v with %d bytes left", in, buf.Len())
 	}
 }
+
+func TestPreview2269DropsMotionPredictionHints(t *testing.T) {
+	old, current := Protocol{Version: 2259}, Protocol{Version: 2269}
+	pk := &packet.MotionPredictionHints{}
+	if old.Packets(false)[pk.ID()] == nil || len(old.ConvertFromLatest(pk, nil)) != 1 {
+		t.Fatal("protocol 2259 lost motion prediction hints")
+	}
+	if current.Packets(false)[pk.ID()] != nil || len(current.ConvertFromLatest(pk, nil)) != 0 {
+		t.Fatal("protocol 2269 still accepts motion prediction hints")
+	}
+}
+
+func TestPreview2269AudioFadeOut(t *testing.T) {
+	old, current := Protocol{Version: 2259}, Protocol{Version: 2269}
+	pk := &packet.ClientboundPlayAudioContent{SharedMetadata: "share", PlaybackContent: "play", PlaybackType: "music"}
+	before, after := new(bytes.Buffer), new(bytes.Buffer)
+	old.ConvertFromLatest(pk, nil)[0].Marshal(old.NewWriter(before, 0))
+	out := current.ConvertFromLatest(pk, nil)[0].(*playAudio2250)
+	out.fadeOut = protocol.Option(float32(0.5))
+	out.Marshal(current.NewWriter(after, 0))
+	if want := append(before.Bytes(), 1, 0, 0, 0, 0x3f); !bytes.Equal(after.Bytes(), want) {
+		t.Fatalf("audio fade out = %x, want %x", after.Bytes(), want)
+	}
+	in := current.Packets(false)[pk.ID()]().(*playAudio2250)
+	in.Marshal(current.NewReader(after, 0, true))
+	if delay, present := in.fadeOut.Value(); after.Len() != 0 || !present || delay != 0.5 || in.PlaybackType != "music" {
+		t.Fatalf("audio fade out decoded as %#v with %d bytes left", in, after.Len())
+	}
+}
+
+func TestPreview2269GlobalChatSlot(t *testing.T) {
+	p := Protocol{Version: 2269}
+	source := &packet.StartGame{ServerJoinInformation: protocol.Option(protocol.ServerJoinInformation{}), ServerID: "preview"}
+	out := p.ConvertFromLatest(source, nil)[0].(*startGame)
+	out.managedChat, out.globalChat = protocol.Option(true), true
+	before, after := new(bytes.Buffer), new(bytes.Buffer)
+	(&startGame{StartGame: out.StartGame, managedChat: out.managedChat}).Marshal(p.NewWriter(before, 0))
+	out.Marshal(p.NewWriter(after, 0))
+	tail := []byte{1, 1, 7, 'p', 'r', 'e', 'v', 'i', 'e', 'w', 0, 0, 0}
+	if !bytes.HasSuffix(before.Bytes(), tail) {
+		t.Fatalf("unexpected join information: %x", before.Bytes())
+	}
+	offset := before.Len() - len(tail) + 2
+	want := append(append([]byte(nil), before.Bytes()[:offset]...), 1)
+	want = append(want, before.Bytes()[offset:]...)
+	if !bytes.Equal(after.Bytes(), want) {
+		t.Fatalf("global chat join information = %x, want %x", after.Bytes(), want)
+	}
+	in := p.Packets(false)[packet.IDStartGame]().(*startGame)
+	in.Marshal(p.NewReader(after, 0, true))
+	if enabled, present := in.managedChat.Value(); after.Len() != 0 || !present || !enabled || !in.globalChat || in.ServerID != source.ServerID {
+		t.Fatalf("global chat decoded as %#v with %d bytes left", in, after.Len())
+	}
+}
