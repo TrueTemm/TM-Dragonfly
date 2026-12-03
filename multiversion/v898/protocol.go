@@ -26,11 +26,26 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-type Protocol struct{}
+const (
+	previewProtocol = 897
+	previewVersion  = "1.21.130.28"
+)
 
-func (Protocol) ID() int32 { return 898 }
+type Protocol struct{ Preview28 bool }
 
-func (Protocol) Ver() string { return "1.21.130" }
+func (p Protocol) ID() int32 {
+	if p.Preview28 {
+		return previewProtocol
+	}
+	return 898
+}
+
+func (p Protocol) Ver() string {
+	if p.Preview28 {
+		return previewVersion
+	}
+	return "1.21.130"
+}
 
 func (Protocol) Packets(listener bool) packet.Pool {
 	if listener {
@@ -39,12 +54,12 @@ func (Protocol) Packets(listener bool) packet.Pool {
 	return NewServerPool()
 }
 
-func (Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
-	return v786.Reader786{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: 898}
+func (p Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
+	return v786.Reader786{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: uint32(p.ID())}
 }
 
-func (Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
-	return v786.Writer786{Writer: protocol.NewWriter(w, shieldID), Proto: 898}
+func (p Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
+	return v786.Writer786{Writer: protocol.NewWriter(w, shieldID), Proto: uint32(p.ID())}
 }
 
 func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {

@@ -68,14 +68,13 @@ func TestInteractPoolType(t *testing.T) {
 	for _, proto := range protocols() {
 		pk := proto.Packets(true)[v786.IDInteract]()
 		_, latest := pk.(*packet.Interact)
-		if want := proto.ID() >= 898; latest != want {
-			t.Errorf("protocol %v: client pool decodes Interact as %T (latest=%v), want latest=%v — 898 is "+
-				"where the conditional Vec3 became an Optional", proto.ID(), pk, latest, want)
+		if want := proto.ID() >= 897; latest != want {
+			t.Errorf("protocol %v: client pool decodes Interact as %T (optional position=%v), want optional position=%v", proto.ID(), pk, latest, want)
 		}
 	}
 }
 
-func TestCommandDataFamilyAt898(t *testing.T) {
+func TestCommandDataFamilyAt897(t *testing.T) {
 	for _, proto := range protocols() {
 		for _, pk := range []packet.Packet{
 			&packet.AvailableCommands{}, &packet.CommandOutput{}, &packet.CommandRequest{},
@@ -85,7 +84,7 @@ func TestCommandDataFamilyAt898(t *testing.T) {
 				t.Fatalf("protocol %v: %T converted into %v packets, want 1", proto.ID(), pk, len(out))
 			}
 			latest := isLatest(out[0])
-			want := proto.ID() >= 898
+			want := proto.ID() >= 897
 			if _, output := pk.(*packet.CommandOutput); output && proto.ID() >= 2235 {
 				want = false // optional raw message
 			}

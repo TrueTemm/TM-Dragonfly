@@ -47,13 +47,21 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 
 		return []packet.Packet{pk}, true
 	case *packet.ResourcePackStack:
-
+		if proto == previewProtocol {
+			out := *pk
+			out.BaseGameVersion = previewVersion
+			return []packet.Packet{&out}, true
+		}
 		return []packet.Packet{pk}, true
 	case *packet.Interact:
 
 		return []packet.Packet{pk}, true
 	case *packet.StartGame:
-		return []packet.Packet{FromLatestStartGame898(pk)}, true
+		out := FromLatestStartGame898(pk)
+		if proto == previewProtocol {
+			out.BaseGameVersion, out.GameVersion = previewVersion, previewVersion
+		}
+		return []packet.Packet{out}, true
 	case *packet.Text:
 		return []packet.Packet{FromLatestText898(pk)}, true
 	case *packet.ItemRegistry:

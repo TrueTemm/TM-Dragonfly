@@ -60,7 +60,7 @@ import (
 func protocols() []minecraft.Protocol {
 	return []minecraft.Protocol{
 		v630.Protocol{Version: 589}, v630.Protocol{Version: 594}, v630.Protocol{Version: 598}, v630.Protocol{Version: 618}, v630.Protocol{Version: 622}, v630.Protocol{}, v649.Protocol{}, v662.Protocol{}, v671.Protocol{}, v685.Protocol{}, v686.Protocol{}, v712.Protocol{}, v729.Protocol{}, v748.Protocol{}, v766.Protocol{}, v776.Protocol{}, v786.Protocol{Preview24: true}, v786.Protocol{}, v800.Protocol{}, v818.Protocol{}, v819.Protocol{},
-		v827.Protocol{}, v844.Protocol{}, v859.Protocol{}, v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{}, v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{PreviewVersion: 2144}, v2168.Protocol{PreviewVersion: 2164}, v2168.Protocol{}, v2169.Protocol{}, v2169.Protocol{Version: 2171}, v2169.Protocol{Version: 2177}, v2169.Protocol{Version: 2181}, v2169.Protocol{Version: 2187}, v2193.Preview2192{}, v2193.Protocol{}, v2216.Protocol{Version: 2207}, v2216.Protocol{Version: 2208}, v2216.Protocol{Version: 2211}, v2216.Protocol{}, native.Preview2223{}, native.Protocol{}, v2235.Protocol{}, v2235.Protocol{Version: 2238}, v2235.Protocol{Version: 2239}, v2235.Protocol{Version: 2250}, v2235.Protocol{Version: 2259}, v2235.Protocol{Version: 2269},
+		v827.Protocol{}, v844.Protocol{}, v859.Protocol{}, v859.Protocol{Patch124: true}, v898.Protocol{Preview28: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{}, v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{PreviewVersion: 2144}, v2168.Protocol{PreviewVersion: 2164}, v2168.Protocol{}, v2169.Protocol{}, v2169.Protocol{Version: 2171}, v2169.Protocol{Version: 2177}, v2169.Protocol{Version: 2181}, v2169.Protocol{Version: 2187}, v2193.Preview2192{}, v2193.Protocol{}, v2216.Protocol{Version: 2207}, v2216.Protocol{Version: 2208}, v2216.Protocol{Version: 2211}, v2216.Protocol{}, native.Preview2223{}, native.Protocol{}, v2235.Protocol{}, v2235.Protocol{Version: 2238}, v2235.Protocol{Version: 2239}, v2235.Protocol{Version: 2250}, v2235.Protocol{Version: 2259}, v2235.Protocol{Version: 2269},
 	}
 }
 
@@ -116,6 +116,19 @@ func TestStartGameReportsOwnVersion(t *testing.T) {
 			continue
 		}
 		seen[base.String()] = proto.ID()
+	}
+}
+
+func TestPreview897Versions(t *testing.T) {
+	p := v898.Protocol{Preview28: true}
+	source := &packet.ResourcePackStack{BaseGameVersion: "1.21.130"}
+	stack := p.ConvertFromLatest(source, nil)[0].(*packet.ResourcePackStack)
+	game := p.ConvertFromLatest(&packet.StartGame{}, nil)[0].(*v898.StartGame)
+	if p.ID() != 897 || stack.BaseGameVersion != p.Ver() || game.GameVersion != p.Ver() || game.BaseGameVersion != p.Ver() {
+		t.Fatalf("preview %d reports versions %q, %q, %q", p.ID(), stack.BaseGameVersion, game.GameVersion, game.BaseGameVersion)
+	}
+	if source.BaseGameVersion != "1.21.130" {
+		t.Fatal("source pack stack version changed")
 	}
 }
 
