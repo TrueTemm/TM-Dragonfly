@@ -110,7 +110,7 @@ func TestModernPreviewsSpawnOnNetherNet(t *testing.T) {
 	cfg := uc.minecraftListenConfig(Config{
 		Compression: packet.SnappyCompression, AuthDisabled: true, Allower: allower{},
 	})
-	for _, id := range []int32{2164, 2171, 2177, 2181, 2187, 2192, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269} {
+	for _, id := range []int32{2144, 2164, 2171, 2177, 2181, 2187, 2192, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269} {
 		t.Run(fmt.Sprint(id), func(t *testing.T) {
 			index := slices.IndexFunc(cfg.AcceptedProtocols, func(p minecraft.Protocol) bool { return p.ID() == id })
 			if index < 0 {
@@ -181,7 +181,7 @@ func TestPreviewProtocolsOptIn(t *testing.T) {
 			t.Errorf("stable protocol %d missing by default", id)
 		}
 	}
-	previewIDs := []int32{598, 2164, 2171, 2177, 2181, 2187, 2192, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269}
+	previewIDs := []int32{598, 2144, 2164, 2171, 2177, 2181, 2187, 2192, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269}
 	for _, id := range previewIDs {
 		if ids[id] {
 			t.Errorf("preview protocol %d enabled by default", id)

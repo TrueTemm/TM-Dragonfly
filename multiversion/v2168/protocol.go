@@ -25,29 +25,48 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 
 	"github.com/df-mc/dragonfly/multiversion/v2169"
+	"github.com/df-mc/dragonfly/multiversion/v786"
+	"github.com/df-mc/dragonfly/multiversion/v800"
 )
 
-type Protocol struct{ Preview27 bool }
+type Protocol struct{ PreviewVersion int32 }
 
 func (p Protocol) ID() int32 {
-	if p.Preview27 {
-		return 2164
+	switch p.PreviewVersion {
+	case 2144, 2164:
+		return p.PreviewVersion
+	default:
+		return 2168
 	}
-	return 2168
 }
 
 func (p Protocol) Ver() string {
-	if p.Preview27 {
+	switch p.ID() {
+	case 2144:
+		return "1.26.40.26"
+	case 2164:
 		return "1.26.40.27"
+	default:
+		return "1.26.44"
 	}
-	return "1.26.44"
 }
 
-func (Protocol) Packets(listener bool) packet.Pool {
+func (p Protocol) Packets(listener bool) packet.Pool {
+	var pool packet.Pool
 	if listener {
-		return NewClientPool()
+		pool = NewClientPool()
+	} else {
+		pool = NewServerPool()
 	}
-	return NewServerPool()
+	if p.ID() == 2144 {
+		pool[packet.IDResourcePacksInfo] = func() packet.Packet { return &resourcePacksInfo{} }
+		pool[packet.IDStartGame] = func() packet.Packet { return &startGame2144{} }
+		pool[packet.IDLevelChunk] = func() packet.Packet { return &v786.LevelChunk{} }
+		pool[packet.IDMoveActorDelta] = func() packet.Packet { return &v786.MoveActorDelta{} }
+		pool[packet.IDPlayerList] = func() packet.Packet { return &v800.PlayerList{} }
+		pool[packet.IDPlayerAuthInput] = func() packet.Packet { return &playerAuthInput2144{} }
+	}
+	return pool
 }
 
 func (p Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
