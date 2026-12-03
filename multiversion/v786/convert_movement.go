@@ -36,8 +36,7 @@ func toLatestMoveActorDelta(pk *MoveActorDelta) *packet.MoveActorDelta {
 		out.PositionZ = protocol.Option(pk.Position[2])
 	}
 	if pk.Flags&MoveActorDeltaFlagHasRotX != 0 {
-
-		_ = pk.Rotation[0]
+		out.RotationX = protocol.Option(pk.Rotation[0])
 	}
 	if pk.Flags&MoveActorDeltaFlagHasRotY != 0 {
 		out.RotationY = protocol.Option(pk.Rotation[1])
@@ -63,6 +62,10 @@ func fromLatestMoveActorDelta(pk *packet.MoveActorDelta) *MoveActorDelta {
 	if v, ok := pk.PositionZ.Value(); ok {
 		out.Flags |= MoveActorDeltaFlagHasZ
 		out.Position[2] = v
+	}
+	if v, ok := pk.RotationX.Value(); ok {
+		out.Flags |= MoveActorDeltaFlagHasRotX
+		out.Rotation[0] = v
 	}
 	if v, ok := pk.RotationY.Value(); ok {
 		out.Flags |= MoveActorDeltaFlagHasRotY
