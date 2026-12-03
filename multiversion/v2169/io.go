@@ -97,39 +97,32 @@ func latestInventoryActions(actions []InventoryAction) []protocol.InventoryActio
 }
 
 func (r Reader2169) PlayerInventoryAction(x *protocol.UseItemTransactionData) {
-	playerInventoryAction(r, x)
+	playerInventoryAction(r, x, r.Proto == 2187)
 }
 
 func (w Writer2169) PlayerInventoryAction(x *protocol.UseItemTransactionData) {
-	playerInventoryAction(w, x)
+	playerInventoryAction(w, x, w.Proto == 2187)
 }
 
-func playerInventoryAction(r protocol.IO, x *protocol.UseItemTransactionData) {
+func playerInventoryAction(r protocol.IO, x *protocol.UseItemTransactionData, compact bool) {
 	r.Varint32(&x.LegacyRequestID)
 	protocol.OptionalFunc(r, &x.LegacySetItemSlots, func(slots *[]protocol.LegacySetItemSlot) {
 		protocol.Slice(r, slots)
 	})
-	var actions protocol.Optional[[]InventoryAction]
-	if len(x.Actions) != 0 {
-		actions = protocol.Option(inventoryActions(x.Actions))
+	if compact {
+		protocol.Slice(r, &x.Actions)
+	} else {
+		var actions protocol.Optional[[]InventoryAction]
+		if len(x.Actions) != 0 {
+			actions = protocol.Option(inventoryActions(x.Actions))
+		}
+		DoubleOptionalFunc(r, &actions, func(actions *[]InventoryAction) {
+			protocol.Slice(r, actions)
+		})
+		value, _ := actions.Value()
+		x.Actions = latestInventoryActions(value)
 	}
-	DoubleOptionalFunc(r, &actions, func(actions *[]InventoryAction) {
-		protocol.Slice(r, actions)
-	})
-	value, _ := actions.Value()
-	x.Actions = latestInventoryActions(value)
-
-	protocol.IntegerFunc(&x.ActionType, r.Varint32)
-	protocol.IntegerFunc(&x.TriggerType, r.Uint8)
-	r.BlockPos(&x.BlockPosition)
-	protocol.IntegerFunc(&x.BlockFace, r.Uint8)
-	r.Varint32(&x.HotBarSlot)
-	r.ItemInstance(&x.HeldItem)
-	r.Vec3(&x.Position)
-	r.Vec3(&x.ClickedPosition)
-	r.Varuint32(&x.BlockRuntimeID)
-	r.Uint8(&x.ClientPrediction)
-	r.Uint8(&x.ClientCooldownState)
+	useItemTransactionData(r, x)
 }
 
 func useItemTransactionData(r protocol.IO, data *protocol.UseItemTransactionData) {

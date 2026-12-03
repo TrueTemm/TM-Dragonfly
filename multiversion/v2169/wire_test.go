@@ -167,3 +167,41 @@ func TestPreviewDimensionHeightBounds(t *testing.T) {
 		t.Fatalf("dimension bounds decoded as %#v with %d bytes left", d, buf.Len())
 	}
 }
+
+func TestPreview2187CompactInventoryTransaction(t *testing.T) {
+	p := Protocol{Version: 2187}
+	source := &packet.InventoryTransaction{TransactionData: &protocol.NormalTransactionData{}}
+	buf := new(bytes.Buffer)
+	p.ConvertFromLatest(source, nil)[0].Marshal(p.NewWriter(buf, 0))
+	want := []byte{0, 0, 0, 0}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("inventory transaction = %x, want %x", buf.Bytes(), want)
+	}
+	in := p.Packets(true)[packet.IDInventoryTransaction]()
+	in.Marshal(p.NewReader(buf, 0, true))
+	decoded := p.ConvertToLatest(in, nil)[0].(*packet.InventoryTransaction)
+	if _, ok := decoded.TransactionData.(*protocol.NormalTransactionData); !ok || buf.Len() != 0 {
+		t.Fatalf("inventory transaction decoded as %#v with %d bytes left", decoded, buf.Len())
+	}
+}
+
+func TestPreview2187CompactPlayerInput(t *testing.T) {
+	p := Protocol{Version: 2187}
+	source := &packet.PlayerAuthInput{
+		InputMode: packet.InputModeMouse, InteractionModel: packet.InteractionModelCrosshair, Tick: 2,
+		InputData:           protocol.NewInputFlagsFromIDs(packet.InputFlagCount, []int32{packet.InputFlagPerformItemInteraction}),
+		ItemInteractionData: protocol.Option(protocol.UseItemTransactionData{ActionType: protocol.UseItemActionClickAir}),
+	}
+	buf := new(bytes.Buffer)
+	p.ConvertFromLatest(source, nil)[0].Marshal(p.NewWriter(buf, 0))
+	if buf.Len() != 136 {
+		t.Fatalf("player input length = %d, want 136", buf.Len())
+	}
+	in := p.Packets(true)[packet.IDPlayerAuthInput]()
+	in.Marshal(p.NewReader(buf, 0, true))
+	decoded := p.ConvertToLatest(in, nil)[0].(*packet.PlayerAuthInput)
+	use, present := decoded.ItemInteractionData.Value()
+	if buf.Len() != 0 || !present || use.ActionType != protocol.UseItemActionClickAir || decoded.Tick != source.Tick {
+		t.Fatalf("player input decoded as %#v with %d bytes left", decoded, buf.Len())
+	}
+}

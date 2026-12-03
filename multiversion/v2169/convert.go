@@ -61,15 +61,24 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 		}
 		return []packet.Packet{fromLatestMoveActorDelta(pk)}, true
 	case *packet.PlaySound:
+		if proto == 2187 {
+			return []packet.Packet{pk}, true
+		}
 		return []packet.Packet{fromLatestPlaySound(pk)}, true
 	case *packet.SubChunk:
 		return []packet.Packet{fromLatestSubChunk(pk)}, true
 	case *packet.ItemStackResponse:
+		if proto == 2187 {
+			return nil, false
+		}
 		return []packet.Packet{fromLatestItemStackResponse(pk)}, true
 	case *packet.PlayerAuthInput:
+		if proto == 2187 {
+			return []packet.Packet{pk}, true
+		}
 		return []packet.Packet{fromLatestPlayerAuthInput(pk)}, true
 	case *packet.InventoryTransaction:
-		return []packet.Packet{fromLatestInventoryTransaction(pk)}, true
+		return []packet.Packet{&InventoryTransaction{InventoryTransaction: *pk, compact: proto == 2187}}, true
 	case *packet.ServerBoundDiagnostics:
 		return []packet.Packet{&ServerBoundDiagnostics{ServerBoundDiagnostics: *pk, WithEntityLocation: proto >= 2177}}, true
 	case *packet.SetPlayerFurnaceOptions:
@@ -77,7 +86,14 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 			return nil, true
 		}
 	case *packet.DimensionData:
+		if proto == 2187 {
+			return nil, false
+		}
 		return []packet.Packet{&dimensionData{DimensionData: *pk}}, true
+	case *packet.RecordStarted:
+		if proto < 2187 {
+			return nil, true
+		}
 	}
 	return nil, false
 }

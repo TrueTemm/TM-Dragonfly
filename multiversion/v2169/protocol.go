@@ -20,6 +20,7 @@ TM-Dragonfly Project
 package v2169
 
 import (
+	"github.com/df-mc/dragonfly/multiversion/v2193"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -29,7 +30,7 @@ type Protocol struct{ Version int32 }
 
 func (p Protocol) ID() int32 {
 	switch p.Version {
-	case 2177, 2181:
+	case 2177, 2181, 2187:
 		return p.Version
 	default:
 		return 2169
@@ -46,6 +47,8 @@ func gameVersion(id uint32) string {
 		return "1.26.50.22"
 	case 2181:
 		return "1.26.50.24"
+	case 2187:
+		return "1.26.50.25"
 	default:
 		return "1.26.45"
 	}
@@ -64,6 +67,16 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 			return &ServerBoundDiagnostics{WithEntityLocation: true}
 		}
 		pool[packet.IDMoveActorDelta] = func() packet.Packet { return &packet.MoveActorDelta{} }
+	}
+	if p.ID() == 2187 {
+		pool[packet.IDDimensionData] = func() packet.Packet { return &v2193.DimensionData{} }
+		pool[packet.IDInventoryTransaction] = func() packet.Packet { return &InventoryTransaction{compact: true} }
+		pool[packet.IDItemStackResponse] = func() packet.Packet { return &v2193.ItemStackResponse2193{} }
+		pool[packet.IDPlayerAuthInput] = func() packet.Packet { return &packet.PlayerAuthInput{} }
+		pool[packet.IDPlaySound] = func() packet.Packet { return &packet.PlaySound{} }
+		if !listener {
+			pool[packet.IDRecordStarted] = func() packet.Packet { return &packet.RecordStarted{} }
+		}
 	}
 	return pool
 }

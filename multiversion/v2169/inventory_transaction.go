@@ -27,6 +27,7 @@ import (
 
 type InventoryTransaction struct {
 	packet.InventoryTransaction
+	compact bool
 }
 
 func (pk *InventoryTransaction) Marshal(io protocol.IO) {
@@ -36,20 +37,18 @@ func (pk *InventoryTransaction) Marshal(io protocol.IO) {
 	if hasLegacy {
 		protocol.Slice(io, &pk.LegacySetItemSlots)
 	}
-	hasType := true
-	io.Bool(&hasType)
-	if !hasType {
-		io.InvalidValue(hasType, "InventoryTransaction transaction type", "expected presence bool to be true")
+	if !pk.compact {
+		transactionPresence(io, "inventory transaction type")
 	}
 	io.TransactionDataType(&pk.TransactionData)
-	hasActions := true
-	io.Bool(&hasActions)
-	if !hasActions {
-		io.InvalidValue(hasActions, "InventoryTransaction actions", "expected presence bool to be true")
+	if pk.compact {
+		protocol.Slice(io, &pk.Actions)
+	} else {
+		transactionPresence(io, "inventory transaction actions")
+		actions := inventoryActions(pk.Actions)
+		protocol.Slice(io, &actions)
+		pk.Actions = latestInventoryActions(actions)
 	}
-	actions := inventoryActions(pk.Actions)
-	protocol.Slice(io, &actions)
-	pk.Actions = latestInventoryActions(actions)
 
 	if use, ok := pk.TransactionData.(*protocol.UseItemTransactionData); ok {
 		useItemTransactionData(io, use)
@@ -63,6 +62,10 @@ func toLatestInventoryTransaction(pk *InventoryTransaction) *packet.InventoryTra
 	return &out
 }
 
-func fromLatestInventoryTransaction(pk *packet.InventoryTransaction) *InventoryTransaction {
-	return &InventoryTransaction{InventoryTransaction: *pk}
+func transactionPresence(io protocol.IO, field string) {
+	present := true
+	io.Bool(&present)
+	if !present {
+		io.InvalidValue(present, field, "expected presence bool to be true")
+	}
 }
