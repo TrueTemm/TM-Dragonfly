@@ -128,3 +128,59 @@ func TestInventoryTransactionAgainstReal2169(t *testing.T) {
 		t.Errorf("client cooldown state: want 1, got %v", use.ClientCooldownState)
 	}
 }
+
+func TestPreviewMoveActorDeltaTicks(t *testing.T) {
+	source := &packet.MoveActorDelta{EntityRuntimeID: 1, Ticks: 300, OnGround: true}
+	previous := Protocol{}
+	old := new(bytes.Buffer)
+	previous.ConvertFromLatest(source, nil)[0].Marshal(previous.NewWriter(old, 0))
+	for _, p := range []Protocol{{Version: 2177}, {Version: 2181}} {
+		out := p.ConvertFromLatest(source, nil)[0]
+		buf := new(bytes.Buffer)
+		out.Marshal(p.NewWriter(buf, 0))
+		if want := append(old.Bytes(), 0xac, 2); !bytes.Equal(buf.Bytes(), want) {
+			t.Fatalf("protocol %d move actor delta = %x, want %x", p.ID(), buf.Bytes(), want)
+		}
+		in := p.Packets(false)[packet.IDMoveActorDelta]().(*packet.MoveActorDelta)
+		in.Marshal(p.NewReader(buf, 0, true))
+		if buf.Len() != 0 || !in.OnGround || in.Ticks != 300 {
+			t.Fatalf("protocol %d move actor delta decoded as %#v with %d bytes left", p.ID(), in, buf.Len())
+		}
+	}
+}
+
+func TestPreviewDiagnosticsEntityLocation(t *testing.T) {
+	data := []byte{1, 'a', 1, 'b', 42, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0x80, 0x3f, 0, 0, 0, 0, 0, 0, 0, 0, 7, 'n', 'e', 't', 'h', 'e', 'r', 'x'}
+	in := &EntityDiagnosticTimingInfo{withLocation: true}
+	buf := bytes.NewBuffer(data)
+	in.Marshal(protocol.NewReader(buf, 0, true))
+	position, hasPosition := in.Position.Value()
+	dimension, hasDimension := in.Dimension.Value()
+	if buf.Len() != 0 || !hasPosition || position[0] != 1 || !hasDimension || dimension != "netherx" || in.DurationNanos != 42 {
+		t.Fatalf("entity diagnostics decoded as %#v with %d bytes left", in, buf.Len())
+	}
+	out := new(bytes.Buffer)
+	in.Marshal(protocol.NewWriter(out, 0))
+	if !bytes.Equal(out.Bytes(), data) {
+		t.Fatalf("entity diagnostics = %x, want %x", out.Bytes(), data)
+	}
+}
+
+func TestPreviewDimensionHeightBounds(t *testing.T) {
+	p := Protocol{Version: 2181}
+	source := &packet.DimensionData{Definitions: []protocol.DimensionDefinition{{
+		Name: "demo", MinimumY: -64, HeightRange: 384, Generator: 1, DimensionType: 3, DefaultBiome: "plains",
+	}}}
+	buf := new(bytes.Buffer)
+	p.ConvertFromLatest(source, nil)[0].Marshal(p.NewWriter(buf, 0))
+	want := append([]byte{1, 4, 'd', 'e', 'm', 'o', 0x80, 5, 0x7f, 2, 6}, make([]byte, 16)...)
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("dimension bounds = %x, want %x", buf.Bytes(), want)
+	}
+	in := p.Packets(false)[packet.IDDimensionData]()
+	in.Marshal(p.NewReader(buf, 0, true))
+	d := p.ConvertToLatest(in, nil)[0].(*packet.DimensionData).Definitions[0]
+	if buf.Len() != 0 || d.MinimumY != -64 || d.HeightRange != 384 {
+		t.Fatalf("dimension bounds decoded as %#v with %d bytes left", d, buf.Len())
+	}
+}

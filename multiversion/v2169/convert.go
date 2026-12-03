@@ -29,10 +29,7 @@ func FromLatestShared(proto uint32, pk packet.Packet) ([]packet.Packet, bool) {
 	pk = native.FromLatestFor(proto, pk)[0] // block hashes
 	if sg, ok := pk.(*packet.StartGame); ok {
 		out := *sg
-		version := "1.26.45"
-		if proto == 2168 {
-			version = "1.26.44"
-		}
+		version := gameVersion(proto)
 		out.BaseGameVersion, out.GameVersion = version, version
 		pk = &out
 	}
@@ -59,6 +56,9 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 	case *packet.BossEvent:
 		return []packet.Packet{fromLatestBossEvent(pk)}, true
 	case *packet.MoveActorDelta:
+		if proto >= 2177 {
+			return []packet.Packet{pk}, true
+		}
 		return []packet.Packet{fromLatestMoveActorDelta(pk)}, true
 	case *packet.PlaySound:
 		return []packet.Packet{fromLatestPlaySound(pk)}, true
@@ -71,7 +71,13 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 	case *packet.InventoryTransaction:
 		return []packet.Packet{fromLatestInventoryTransaction(pk)}, true
 	case *packet.ServerBoundDiagnostics:
-		return []packet.Packet{fromLatestServerBoundDiagnostics(pk)}, true
+		return []packet.Packet{&ServerBoundDiagnostics{ServerBoundDiagnostics: *pk, withEntityLocation: proto >= 2177}}, true
+	case *packet.SetPlayerFurnaceOptions:
+		if proto < 2177 {
+			return nil, true
+		}
+	case *packet.DimensionData:
+		return []packet.Packet{&dimensionData{DimensionData: *pk}}, true
 	}
 	return nil, false
 }
@@ -92,6 +98,8 @@ func convertToLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok bo
 		return []packet.Packet{toLatestPlayerAuthInput(pk)}, true
 	case *InventoryTransaction:
 		return []packet.Packet{toLatestInventoryTransaction(pk)}, true
+	case *dimensionData:
+		return []packet.Packet{&pk.DimensionData}, true
 	case *ServerBoundDiagnostics:
 		return []packet.Packet{toLatestServerBoundDiagnostics(pk)}, true
 	}

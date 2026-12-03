@@ -26,6 +26,7 @@ import (
 
 type EntityDiagnosticTimingInfo struct {
 	protocol.EntityDiagnosticTimingInfo
+	withLocation bool
 }
 
 func (x *EntityDiagnosticTimingInfo) Marshal(r protocol.IO) {
@@ -33,10 +34,18 @@ func (x *EntityDiagnosticTimingInfo) Marshal(r protocol.IO) {
 	r.String(&x.Entity)
 	r.Uint64(&x.DurationNanos)
 	r.Uint8(&x.PercentOfTotal)
+	if x.withLocation {
+		position, _ := x.Position.Value()
+		dimension, _ := x.Dimension.Value()
+		r.Vec3(&position)
+		r.String(&dimension)
+		x.Position, x.Dimension = protocol.Option(position), protocol.Option(dimension)
+	}
 }
 
 type ServerBoundDiagnostics struct {
 	packet.ServerBoundDiagnostics
+	withEntityLocation bool
 }
 
 func (pk *ServerBoundDiagnostics) Marshal(io protocol.IO) {
@@ -50,15 +59,11 @@ func (pk *ServerBoundDiagnostics) Marshal(io protocol.IO) {
 	io.Float32(&pk.AverageRemainderTimePercent)
 	io.Float32(&pk.AverageUnaccountedTimePercent)
 	protocol.Slice(io, &pk.MemoryCategoryValues)
-	entities := make([]EntityDiagnosticTimingInfo, len(pk.EntityDiagnostics))
-	for i, e := range pk.EntityDiagnostics {
-		entities[i] = EntityDiagnosticTimingInfo{EntityDiagnosticTimingInfo: e}
-	}
-	protocol.Slice(io, &entities)
-	pk.EntityDiagnostics = make([]protocol.EntityDiagnosticTimingInfo, len(entities))
-	for i, e := range entities {
-		pk.EntityDiagnostics[i] = e.EntityDiagnosticTimingInfo
-	}
+	protocol.FuncSlice(io, &pk.EntityDiagnostics, func(entity *protocol.EntityDiagnosticTimingInfo) {
+		entry := EntityDiagnosticTimingInfo{EntityDiagnosticTimingInfo: *entity, withLocation: pk.withEntityLocation}
+		entry.Marshal(io)
+		*entity = entry.EntityDiagnosticTimingInfo
+	})
 	protocol.Slice(io, &pk.SystemDiagnostics)
 	cats, _ := pk.SystemCategories.Value()
 	protocol.Slice(io, &cats)
@@ -69,8 +74,4 @@ func (pk *ServerBoundDiagnostics) Marshal(io protocol.IO) {
 func toLatestServerBoundDiagnostics(pk *ServerBoundDiagnostics) *packet.ServerBoundDiagnostics {
 	out := pk.ServerBoundDiagnostics
 	return &out
-}
-
-func fromLatestServerBoundDiagnostics(pk *packet.ServerBoundDiagnostics) *ServerBoundDiagnostics {
-	return &ServerBoundDiagnostics{ServerBoundDiagnostics: *pk}
 }

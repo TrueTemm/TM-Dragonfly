@@ -25,25 +25,55 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
-type Protocol struct{}
+type Protocol struct{ Version int32 }
 
-func (Protocol) ID() int32 { return 2169 }
-
-func (Protocol) Ver() string { return "1.26.45" }
-
-func (Protocol) Packets(listener bool) packet.Pool {
-	if listener {
-		return NewClientPool()
+func (p Protocol) ID() int32 {
+	switch p.Version {
+	case 2177, 2181:
+		return p.Version
+	default:
+		return 2169
 	}
-	return NewServerPool()
 }
 
-func (Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
-	return Reader2169{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: 2169}
+func (p Protocol) Ver() string { return gameVersion(uint32(p.ID())) }
+
+func gameVersion(id uint32) string {
+	switch id {
+	case 2168:
+		return "1.26.44"
+	case 2177:
+		return "1.26.50.22"
+	case 2181:
+		return "1.26.50.24"
+	default:
+		return "1.26.45"
+	}
 }
 
-func (Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
-	return Writer2169{Writer: protocol.NewWriter(w, shieldID), Proto: 2169}
+func (p Protocol) Packets(listener bool) packet.Pool {
+	var pool packet.Pool
+	if listener {
+		pool = NewClientPool()
+	} else {
+		pool = NewServerPool()
+	}
+	if p.ID() >= 2177 {
+		pool[packet.IDSetPlayerFurnaceOptions] = func() packet.Packet { return &packet.SetPlayerFurnaceOptions{} }
+		pool[packet.IDServerBoundDiagnostics] = func() packet.Packet {
+			return &ServerBoundDiagnostics{withEntityLocation: true}
+		}
+		pool[packet.IDMoveActorDelta] = func() packet.Packet { return &packet.MoveActorDelta{} }
+	}
+	return pool
+}
+
+func (p Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
+	return Reader2169{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: uint32(p.ID())}
+}
+
+func (p Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
+	return Writer2169{Writer: protocol.NewWriter(w, shieldID), Proto: uint32(p.ID())}
 }
 
 func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {

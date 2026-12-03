@@ -26,6 +26,7 @@ import (
 
 func applyDeltas2169(p packet.Pool) {
 	v2193.ApplyDeltas(p)
+	p[packet.IDDimensionData] = func() packet.Packet { return &dimensionData{} }
 	p[packet.IDBossEvent] = func() packet.Packet { return &BossEvent{} }
 	p[packet.IDMoveActorDelta] = func() packet.Packet { return &MoveActorDelta{} }
 	p[packet.IDPlaySound] = func() packet.Packet { return &PlaySound{} }
