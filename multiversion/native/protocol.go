@@ -34,11 +34,12 @@ func (Protocol) ID() int32 { return protocol.CurrentProtocol }
 func (Protocol) Ver() string { return protocol.CurrentVersion }
 
 func (Protocol) Packets(listener bool) packet.Pool {
-	if listener {
-		return packet.NewClientPool()
+	p := packet.NewClientPool()
+	if !listener {
+		p = packet.NewServerPool()
+		p[packet.IDClientboundUpdateSoundData] = func() packet.Packet { return &UpdateSoundData{} }
 	}
-	p := packet.NewServerPool()
-	p[packet.IDClientboundUpdateSoundData] = func() packet.Packet { return &UpdateSoundData{} }
+	p[packet.IDStructureBlockUpdate] = func() packet.Packet { return &StructureBlockUpdate{} }
 	return p
 }
 
@@ -51,15 +52,21 @@ func (Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
 }
 
 func (Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
-	if sound, ok := pk.(*UpdateSoundData); ok {
-		return []packet.Packet{&sound.ClientboundUpdateSoundData}
+	switch pk := pk.(type) {
+	case *UpdateSoundData:
+		return []packet.Packet{&pk.ClientboundUpdateSoundData}
+	case *StructureBlockUpdate:
+		return []packet.Packet{&pk.StructureBlockUpdate}
 	}
 	return convertToLatest(pk)
 }
 
 func (Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
-	if sound, ok := pk.(*packet.ClientboundUpdateSoundData); ok {
-		return []packet.Packet{&UpdateSoundData{ClientboundUpdateSoundData: *sound}}
+	switch pk := pk.(type) {
+	case *packet.ClientboundUpdateSoundData:
+		return []packet.Packet{&UpdateSoundData{ClientboundUpdateSoundData: *pk}}
+	case *packet.StructureBlockUpdate:
+		return []packet.Packet{&StructureBlockUpdate{StructureBlockUpdate: *pk}}
 	}
 	return convertFromLatest(pk)
 }
