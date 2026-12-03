@@ -23,6 +23,8 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
+const movementPredictionFlags = 123
+
 type ClientMovementPredictionSync struct {
 	ActorFlags protocol.Bitset
 
@@ -45,6 +47,8 @@ type ClientMovementPredictionSync struct {
 	Hunger float32
 
 	EntityUniqueID int64
+
+	Flying bool
 }
 
 func (*ClientMovementPredictionSync) ID() uint32 {
@@ -52,7 +56,7 @@ func (*ClientMovementPredictionSync) ID() uint32 {
 }
 
 func (pk *ClientMovementPredictionSync) Marshal(io protocol.IO) {
-	io.Bitset(&pk.ActorFlags, 120)
+	io.Bitset(&pk.ActorFlags, movementPredictionFlags)
 	io.Float32(&pk.BoundingBoxScale)
 	io.Float32(&pk.BoundingBoxWidth)
 	io.Float32(&pk.BoundingBoxHeight)
@@ -63,4 +67,17 @@ func (pk *ClientMovementPredictionSync) Marshal(io protocol.IO) {
 	io.Float32(&pk.Health)
 	io.Float32(&pk.Hunger)
 	io.Varint64(&pk.EntityUniqueID)
+	if ProtoOf(io) != 785 {
+		io.Bool(&pk.Flying)
+	}
+}
+
+func ResizeActorFlags(flags protocol.Bitset, size int) protocol.Bitset {
+	result := protocol.NewBitset(size)
+	for i := 0; i < min(flags.Len(), size); i++ {
+		if flags.Load(i) {
+			result.Set(i)
+		}
+	}
+	return result
 }

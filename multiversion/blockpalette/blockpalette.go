@@ -97,6 +97,8 @@ var palettes = map[uint32]*palette{
 
 func init() {
 	palettes[uint32(protocol.CurrentProtocol)] = &palette{}
+	palettes[785] = palettes[786]
+	statePalettes[785] = statePalettes[786]
 	palettes[860] = palettes[859]
 	statePalettes[860] = statePalettes[859]
 	statePalettes[2144] = statePalettes[2168]

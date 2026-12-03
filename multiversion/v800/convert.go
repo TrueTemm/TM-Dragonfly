@@ -22,6 +22,7 @@ package v800
 import (
 	"github.com/df-mc/dragonfly/multiversion/itemdata"
 	"github.com/df-mc/dragonfly/multiversion/v786"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
@@ -34,7 +35,7 @@ func fromLatestResourcePackClientResponse800(pk *packet.ResourcePackClientRespon
 
 func toLatestClientMovementPredictionSync(pk *ClientMovementPredictionSync) *packet.ClientMovementPredictionSync {
 	return &packet.ClientMovementPredictionSync{
-		ActorFlags: pk.ActorFlags, BoundingBoxScale: pk.BoundingBoxScale, BoundingBoxWidth: pk.BoundingBoxWidth,
+		ActorFlags: v786.ResizeActorFlags(pk.ActorFlags, protocol.EntityDataFlagCount), BoundingBoxScale: pk.BoundingBoxScale, BoundingBoxWidth: pk.BoundingBoxWidth,
 		BoundingBoxHeight: pk.BoundingBoxHeight, MovementSpeed: pk.MovementSpeed,
 		UnderwaterMovementSpeed: pk.UnderwaterMovementSpeed, LavaMovementSpeed: pk.LavaMovementSpeed,
 		JumpStrength: pk.JumpStrength, Health: pk.Health, Hunger: pk.Hunger, EntityUniqueID: pk.EntityUniqueID,
@@ -43,7 +44,7 @@ func toLatestClientMovementPredictionSync(pk *ClientMovementPredictionSync) *pac
 }
 func fromLatestClientMovementPredictionSync(pk *packet.ClientMovementPredictionSync) *ClientMovementPredictionSync {
 	return &ClientMovementPredictionSync{
-		ActorFlags: pk.ActorFlags, BoundingBoxScale: pk.BoundingBoxScale, BoundingBoxWidth: pk.BoundingBoxWidth,
+		ActorFlags: v786.ResizeActorFlags(pk.ActorFlags, ClientMovementPredictionSyncBitsetSize), BoundingBoxScale: pk.BoundingBoxScale, BoundingBoxWidth: pk.BoundingBoxWidth,
 		BoundingBoxHeight: pk.BoundingBoxHeight, MovementSpeed: pk.MovementSpeed,
 		UnderwaterMovementSpeed: pk.UnderwaterMovementSpeed, LavaMovementSpeed: pk.LavaMovementSpeed,
 		JumpStrength: pk.JumpStrength, Health: pk.Health, Hunger: pk.Hunger, EntityUniqueID: pk.EntityUniqueID,

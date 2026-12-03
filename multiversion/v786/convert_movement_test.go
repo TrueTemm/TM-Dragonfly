@@ -46,3 +46,20 @@ func TestMoveActorDeltaPreservesPitch(t *testing.T) {
 		t.Fatalf("pitch = %v, present = %v, remaining = %d", pitch, present, buf.Len())
 	}
 }
+
+func TestMovementPredictionFlagsAndFlight(t *testing.T) {
+	flags := protocol.NewBitset(protocol.EntityDataFlagCount)
+	flags.Set(122)
+	source := &packet.ClientMovementPredictionSync{ActorFlags: flags, Flying: true}
+	for _, p := range []Protocol{{Preview24: true}, {}} {
+		out := p.ConvertFromLatest(source, nil)[0]
+		buf := new(bytes.Buffer)
+		out.Marshal(p.NewWriter(buf, 0))
+		in := p.Packets(false)[packet.IDClientMovementPredictionSync]()
+		in.Marshal(p.NewReader(buf, 0, true))
+		got := p.ConvertToLatest(in, nil)[0].(*packet.ClientMovementPredictionSync)
+		if buf.Len() != 0 || got.ActorFlags.Len() != protocol.EntityDataFlagCount || !got.ActorFlags.Load(122) || got.Flying == p.Preview24 {
+			t.Fatalf("protocol %d prediction decoded as %#v with %d bytes left", p.ID(), got, buf.Len())
+		}
+	}
+}

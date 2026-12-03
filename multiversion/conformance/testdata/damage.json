@@ -390,6 +390,16 @@
     },
     "revision": "9e042b2aad68deea2d99f3cd22e5fde6b5f08a85"
   },
+  "785": {
+    "packets": {
+      "death": "AQMA",
+      "health_dead": "AQIAAAAAAACgQQAAAAAAAAAAAACgQQAAoEEQbWluZWNyYWZ0OmhlYWx0aAAAAAAA//9/fwAAAAAAAAAA//9/fwAAAAAUbWluZWNyYWZ0OmFic29ycHRpb24AAA==",
+      "health_full": "AQIAAAAAAACgQQAAoEEAAAAAAACgQQAAoEEQbWluZWNyYWZ0OmhlYWx0aAAAAAAA//9/fwAAAAAAAAAA//9/fwAAAAAUbWluZWNyYWZ0OmFic29ycHRpb24AAA==",
+      "health_hurt": "AQIAAAAAAACgQQAAgEEAAAAAAACgQQAAoEEQbWluZWNyYWZ0OmhlYWx0aAAAAAAA//9/fwAAAAAAAAAA//9/fwAAAAAUbWluZWNyYWZ0OmFic29ycHRpb24AAA==",
+      "hurt": "AQIA"
+    },
+    "revision": "1b91b76544717a796ad1d1f31a4b8435e3ed8d31"
+  },
   "786": {
     "packets": {
       "death": "AQMA",

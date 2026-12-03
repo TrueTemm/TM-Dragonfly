@@ -276,6 +276,10 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 		return []packet.Packet{fromLatestCommandRequest(pk)}, true
 	case *packet.AvailableCommands:
 		return []packet.Packet{fromLatestAvailableCommands(pk)}, true
+	case *packet.ClientCacheBlobStatus:
+		return []packet.Packet{&ClientCacheBlobStatus{MissHashes: pk.MissHashes, HitHashes: pk.HitHashes}}, true
+	case *packet.ItemStackRequest:
+		return []packet.Packet{FromLatestItemStackRequest(pk)}, true
 	case *packet.CreativeContent:
 		return []packet.Packet{fromLatestCreativeContent(pk)}, true
 	case *packet.InventoryTransaction:

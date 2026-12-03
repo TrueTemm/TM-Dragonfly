@@ -57,6 +57,7 @@ func init() {
 			registry.names[id] = name
 		}
 	}
+	soundRegistries[785] = soundRegistries[786]
 }
 
 func SoundIDFor(proto uint32, name string) (uint32, bool) {

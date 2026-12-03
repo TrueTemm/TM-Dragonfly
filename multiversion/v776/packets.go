@@ -91,7 +91,7 @@ func (pk *ClientMovementPredictionSync) Marshal(io protocol.IO) {
 
 func fromLatestClientMovementPredictionSync(pk *packet.ClientMovementPredictionSync) *ClientMovementPredictionSync {
 	x := v786.FromLatestClientMovementPredictionSync(pk)
-	return &ClientMovementPredictionSync{ActorFlags: x.ActorFlags, BoundingBoxScale: x.BoundingBoxScale,
+	return &ClientMovementPredictionSync{ActorFlags: v786.ResizeActorFlags(x.ActorFlags, 120), BoundingBoxScale: x.BoundingBoxScale,
 		BoundingBoxWidth: x.BoundingBoxWidth, BoundingBoxHeight: x.BoundingBoxHeight, MovementSpeed: x.MovementSpeed,
 		UnderwaterMovementSpeed: x.UnderwaterMovementSpeed, LavaMovementSpeed: x.LavaMovementSpeed,
 		JumpStrength: x.JumpStrength, Health: x.Health, Hunger: x.Hunger}

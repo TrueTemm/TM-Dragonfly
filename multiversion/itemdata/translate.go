@@ -51,6 +51,7 @@ var itemPalettes = map[uint32]*itemPalette{
 	748:  {entries: Items748},
 	766:  {entries: Items766},
 	776:  {entries: Items776},
+	785:  {entries: Items786},
 	786:  {entries: Items786},
 	800:  {entries: Items800},
 	818:  {entries: Items818},

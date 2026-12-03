@@ -84,7 +84,7 @@ func TestHistoricalSoundActivity(t *testing.T) {
 					buf := new(bytes.Buffer)
 					out[0].Marshal(p.NewWriter(buf, 0))
 					want := old["sound_"+name]
-					if p.ID() >= 786 {
+					if p.ID() >= 785 {
 						want = modern["sound_"+name]
 					}
 					if p.ID() >= 975 {
@@ -104,7 +104,7 @@ func TestHistoricalSoundActivity(t *testing.T) {
 					}
 					got := back[0].(*packet.LevelSoundEvent)
 					wantUID := int64(0)
-					if p.ID() >= 786 {
+					if p.ID() >= 785 {
 						wantUID = source.EntityUniqueID
 					}
 					if got.SoundType != kind || got.ExtraData != -1 || got.Position != source.Position || got.EntityUniqueID != wantUID || !got.BabyMob || !got.DisableRelativeVolume {
