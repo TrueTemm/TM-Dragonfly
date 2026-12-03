@@ -30,7 +30,7 @@ type Protocol struct{ Version int32 }
 
 func (p Protocol) ID() int32 {
 	switch p.Version {
-	case 2177, 2181, 2187:
+	case 2171, 2177, 2181, 2187:
 		return p.Version
 	default:
 		return 2169
@@ -43,6 +43,8 @@ func gameVersion(id uint32) string {
 	switch id {
 	case 2168:
 		return "1.26.44"
+	case 2171:
+		return "1.26.50.20"
 	case 2177:
 		return "1.26.50.22"
 	case 2181:
@@ -61,12 +63,15 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 	} else {
 		pool = NewServerPool()
 	}
+	if p.ID() >= 2171 {
+		pool[packet.IDMoveActorDelta] = func() packet.Packet { return &packet.MoveActorDelta{} }
+	}
 	if p.ID() >= 2177 {
+		pool[packet.IDCameraPresets] = func() packet.Packet { return &packet.CameraPresets{} }
 		pool[packet.IDSetPlayerFurnaceOptions] = func() packet.Packet { return &packet.SetPlayerFurnaceOptions{} }
 		pool[packet.IDServerBoundDiagnostics] = func() packet.Packet {
 			return &ServerBoundDiagnostics{WithEntityLocation: true}
 		}
-		pool[packet.IDMoveActorDelta] = func() packet.Packet { return &packet.MoveActorDelta{} }
 	}
 	if p.ID() == 2187 {
 		pool[packet.IDDimensionData] = func() packet.Packet { return &v2193.DimensionData{} }

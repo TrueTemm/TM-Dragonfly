@@ -56,7 +56,7 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 	case *packet.BossEvent:
 		return []packet.Packet{fromLatestBossEvent(pk)}, true
 	case *packet.MoveActorDelta:
-		if proto >= 2177 {
+		if proto >= 2171 {
 			return []packet.Packet{pk}, true
 		}
 		return []packet.Packet{fromLatestMoveActorDelta(pk)}, true
@@ -81,6 +81,10 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 		return []packet.Packet{&InventoryTransaction{InventoryTransaction: *pk, compact: proto == 2187}}, true
 	case *packet.ServerBoundDiagnostics:
 		return []packet.Packet{&ServerBoundDiagnostics{ServerBoundDiagnostics: *pk, WithEntityLocation: proto >= 2177}}, true
+	case *packet.CameraPresets:
+		if proto < 2177 {
+			return []packet.Packet{&cameraPresets{CameraPresets: *pk}}, true
+		}
 	case *packet.SetPlayerFurnaceOptions:
 		if proto < 2177 {
 			return nil, true
@@ -114,6 +118,8 @@ func convertToLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok bo
 		return []packet.Packet{toLatestPlayerAuthInput(pk)}, true
 	case *InventoryTransaction:
 		return []packet.Packet{toLatestInventoryTransaction(pk)}, true
+	case *cameraPresets:
+		return []packet.Packet{&pk.CameraPresets}, true
 	case *dimensionData:
 		return []packet.Packet{&pk.DimensionData}, true
 	case *ServerBoundDiagnostics:
