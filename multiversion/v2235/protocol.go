@@ -28,10 +28,30 @@ import (
 
 const Proto = 2235
 
-type Protocol struct{ native.Protocol }
+type Protocol struct {
+	native.Protocol
+	Version int32
+}
 
-func (Protocol) ID() int32   { return Proto }
-func (Protocol) Ver() string { return "1.26.70.20" }
+func (p Protocol) ID() int32 {
+	switch p.Version {
+	case 2238, 2239:
+		return p.Version
+	default:
+		return Proto
+	}
+}
+
+func (p Protocol) Ver() string {
+	switch p.ID() {
+	case 2238:
+		return "1.26.70.21"
+	case 2239:
+		return "1.26.70.22"
+	default:
+		return "1.26.70.20"
+	}
+}
 
 func (p Protocol) Packets(listener bool) packet.Pool {
 	pool := p.Protocol.Packets(listener)
@@ -40,7 +60,17 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 	pool[idChat] = func() packet.Packet { return &chat{} }
 	pool[packet.IDCommandBlockUpdate] = func() packet.Packet { return &commandBlockUpdate{} }
 	pool[packet.IDStructureBlockUpdate] = func() packet.Packet { return &structureBlockUpdate{} }
+	if p.ID() >= 2238 {
+		if listener {
+			pool[IDMusicPlaybackRequest] = func() packet.Packet { return &MusicPlaybackRequest{} }
+		} else {
+			pool[idMusicPlaybackResponse] = func() packet.Packet { return &MusicPlaybackResponse{} }
+		}
+	}
 	if !listener {
+		if p.ID() >= 2239 {
+			pool[packet.IDResourcePackStack] = func() packet.Packet { return &resourcePackStack{} }
+		}
 		pool[packet.IDStartGame] = func() packet.Packet { return &startGame{} }
 		pool[packet.IDCommandOutput] = func() packet.Packet { return &commandOutput{} }
 	}
@@ -62,6 +92,8 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 		return []packet.Packet{&pk.CommandBlockUpdate}
 	case *structureBlockUpdate:
 		return []packet.Packet{&pk.StructureBlockUpdate.StructureBlockUpdate}
+	case *resourcePackStack:
+		return []packet.Packet{&pk.ResourcePackStack}
 	case *chat:
 		return nil // managed chat is disabled
 	}
@@ -77,6 +109,13 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 	case *packet.ResourcePackStack:
 		stack := *pk
 		stack.BaseGameVersion = p.Ver()
+		if p.ID() >= 2239 {
+			var flags uint8
+			if stack.IncludeEditorPacks {
+				flags = 1 // core editor packs
+			}
+			return []packet.Packet{&resourcePackStack{ResourcePackStack: stack, editorPacks: flags}}
+		}
 		return []packet.Packet{&stack}
 	case *packet.CommandOutput:
 		output := &commandOutput{CommandOutput: *pk, messages: make([]commandMessage, len(pk.OutputMessages))}
@@ -88,6 +127,10 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 		return []packet.Packet{&commandBlockUpdate{CommandBlockUpdate: *pk}}
 	case *native.StructureBlockUpdate:
 		return []packet.Packet{&structureBlockUpdate{StructureBlockUpdate: *pk}}
+	case *MusicPlaybackResponse:
+		if p.ID() < 2238 {
+			return nil
+		}
 	case *packet.AddVolumeEntity, *packet.RemoveVolumeEntity:
 		return nil
 	}

@@ -98,3 +98,68 @@ func TestBlockUpdatesKeepPreviewFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviewEditorPackFlags(t *testing.T) {
+	p := Protocol{Version: 2239}
+	source := &packet.ResourcePackStack{IncludeEditorPacks: true}
+	buf := new(bytes.Buffer)
+	out := p.ConvertFromLatest(source, nil)[0]
+	out.Marshal(p.NewWriter(buf, 0))
+	if got := buf.Bytes()[buf.Len()-1]; got != 1 {
+		t.Fatalf("editor pack flags = %d, want 1", got)
+	}
+	buf.Bytes()[buf.Len()-1] = 3
+	in := p.Packets(false)[packet.IDResourcePackStack]().(*resourcePackStack)
+	in.Marshal(p.NewReader(buf, 0, true))
+	converted := p.ConvertToLatest(in, nil)[0].(*packet.ResourcePackStack)
+	if buf.Len() != 0 || in.editorPacks != 3 || !converted.IncludeEditorPacks || converted.BaseGameVersion != p.Ver() {
+		t.Fatalf("resource stack decoded as %#v", in)
+	}
+}
+
+func TestPreviewMusicRequestAndLocalResponse(t *testing.T) {
+	for _, id := range []int32{2238, 2239} {
+		p := Protocol{Version: id}
+		request := &MusicPlaybackRequest{RequestID: 0x0201, SoundName: "disc"}
+		buf := new(bytes.Buffer)
+		request.Marshal(p.NewWriter(buf, 0))
+		want := []byte{1, 2, 0, 0, 4, 'd', 'i', 's', 'c'}
+		if !bytes.Equal(buf.Bytes(), want) {
+			t.Fatalf("request = %x, want %x", buf.Bytes(), want)
+		}
+		in := p.Packets(true)[IDMusicPlaybackRequest]()
+		in.Marshal(p.NewReader(buf, 0, true))
+		if buf.Len() != 0 || *p.ConvertToLatest(in, nil)[0].(*MusicPlaybackRequest) != *request {
+			t.Fatal("music request did not round trip")
+		}
+		response := &MusicPlaybackResponse{RequestID: request.RequestID}
+		p.ConvertFromLatest(response, nil)[0].Marshal(p.NewWriter(buf, 0))
+		want = []byte{1, 2, 0, 0, 0, 0, 0}
+		if !bytes.Equal(buf.Bytes(), want) {
+			t.Fatalf("response = %x, want %x", buf.Bytes(), want)
+		}
+		in = p.Packets(false)[idMusicPlaybackResponse]()
+		in.Marshal(p.NewReader(buf, 0, true))
+		if buf.Len() != 0 || *in.(*MusicPlaybackResponse) != *response {
+			t.Fatal("music response did not round trip")
+		}
+	}
+}
+
+func TestDiscPressKeepsReservedActionLayout(t *testing.T) {
+	p := Protocol{Version: 2238}
+	var action protocol.StackRequestAction = &protocol.CraftReservedStackRequestAction{
+		ReservedID: "disc", NumberOfCrafts: 2,
+	}
+	buf := new(bytes.Buffer)
+	p.NewWriter(buf, 0).StackRequestAction(&action)
+	want := []byte{16, 18, 4, 'd', 'i', 's', 'c', 2}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("disc press = %x, want %x", buf.Bytes(), want)
+	}
+	var got protocol.StackRequestAction
+	p.NewReader(buf, 0, true).StackRequestAction(&got)
+	if buf.Len() != 0 || *got.(*protocol.CraftReservedStackRequestAction) != *action.(*protocol.CraftReservedStackRequestAction) {
+		t.Fatal("disc press did not round trip")
+	}
+}
