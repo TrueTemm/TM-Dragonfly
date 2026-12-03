@@ -30,6 +30,7 @@ func applyDeltas859(p packet.Pool) {
 
 	p[IDRequestChunkRadius] = func() packet.Packet { return &packet.RequestChunkRadius{} }
 	p[IDRequestPermissions] = func() packet.Packet { return &packet.RequestPermissions{} }
+	p[IDCameraInstruction] = func() packet.Packet { return &packet.CameraInstruction{} }
 }
 
 func NewServerPool() packet.Pool {

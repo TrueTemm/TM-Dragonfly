@@ -66,13 +66,13 @@ var knownDisagreements = map[int32]map[uint32]bool{
 	819:  {135: true, 147: true},
 	827:  {135: true, 147: true, 307: true},
 	844:  {135: true, 147: true, 307: true},
-	859:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
-	860:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
-	898:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
-	924:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
-	944:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
-	975:  {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
-	1001: {69: true, 135: true, 147: true, 185: true, 300: true, 307: true},
+	859:  {135: true, 147: true},
+	860:  {135: true, 147: true},
+	898:  {135: true, 147: true},
+	924:  {135: true, 147: true},
+	944:  {135: true, 147: true},
+	975:  {135: true, 147: true},
+	1001: {135: true, 147: true},
 }
 
 func TestPoolAndConverterAgree(t *testing.T) {

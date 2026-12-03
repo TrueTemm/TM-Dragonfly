@@ -41,7 +41,7 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 
 	case *packet.Disconnect, *packet.LessonProgress, *packet.OnScreenTextureAnimation, *packet.PlayerArmourDamage,
 		*packet.ShowStoreOffer, *packet.SimpleEvent, *packet.CameraInstruction, *packet.ChangeMobProperty,
-		*packet.RemoveVolumeEntity:
+		*packet.RemoveVolumeEntity, *packet.RequestChunkRadius, *packet.RequestPermissions, *packet.SetPlayerInventoryOptions:
 		return []packet.Packet{pk}, true
 	case *packet.StartGame:
 		return []packet.Packet{FromLatestStartGame859(pk)}, true
