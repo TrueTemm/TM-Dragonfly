@@ -37,7 +37,9 @@ func (Protocol) Packets(listener bool) packet.Pool {
 	if listener {
 		return packet.NewClientPool()
 	}
-	return packet.NewServerPool()
+	p := packet.NewServerPool()
+	p[packet.IDClientboundUpdateSoundData] = func() packet.Packet { return &UpdateSoundData{} }
+	return p
 }
 
 func (Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
@@ -49,10 +51,16 @@ func (Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
 }
 
 func (Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
+	if sound, ok := pk.(*UpdateSoundData); ok {
+		return []packet.Packet{&sound.ClientboundUpdateSoundData}
+	}
 	return convertToLatest(pk)
 }
 
 func (Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
+	if sound, ok := pk.(*packet.ClientboundUpdateSoundData); ok {
+		return []packet.Packet{&UpdateSoundData{ClientboundUpdateSoundData: *sound}}
+	}
 	return convertFromLatest(pk)
 }
 
@@ -68,4 +76,22 @@ func (p Preview2223) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) [
 		sg.BaseGameVersion, sg.GameVersion = p.Ver(), p.Ver()
 	}
 	return out
+}
+
+type UpdateSoundData struct {
+	packet.ClientboundUpdateSoundData
+}
+
+func (pk *UpdateSoundData) Marshal(io protocol.IO) {
+	io.Uint64(&pk.ServerSoundHandle)
+	index := uint32(pk.Update.Type)
+	io.Varuint32(&index)
+	if index > protocol.SoundDataUpdateResume {
+		io.UnknownEnumOption(index, "sound data update variant")
+		return
+	}
+	pk.Update.Marshal(io)
+	if index != uint32(pk.Update.Type) {
+		io.InvalidValue(pk.Update.Type, "sound data update type", "does not match variant")
+	}
 }

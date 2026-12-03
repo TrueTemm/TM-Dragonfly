@@ -126,9 +126,9 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 			}
 			return []packet.Packet{&matchmakingState{ClientboundMatchmakingState: *pk}}
 		}
-	case *packet.ClientboundUpdateSoundData:
+	case *native.UpdateSoundData:
 		if p.ID() < 2211 {
-			return []packet.Packet{&updateSound{ClientboundUpdateSoundData: *pk}}
+			return []packet.Packet{&updateSound{ClientboundUpdateSoundData: pk.ClientboundUpdateSoundData}}
 		}
 	case *packet.SetPassengerOfBlock:
 		if p.ID() < 2216 {
