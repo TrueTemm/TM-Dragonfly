@@ -20,6 +20,7 @@ TM-Dragonfly Project
 package v2235
 
 import (
+	"github.com/google/uuid"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -60,12 +61,17 @@ func (io text2250IO) String(value *string) {
 
 type playSound2250 struct {
 	packet.PlaySound
-	startDelay protocol.Optional[float32]
+	startDelay        protocol.Optional[float32]
+	attachRuntimeID   protocol.Optional[uint64]
+	withAttachOptions bool
 }
 
 func (pk *playSound2250) Marshal(io protocol.IO) {
 	pk.PlaySound.Marshal(io)
 	protocol.OptionalFunc(io, &pk.startDelay, io.Float32)
+	if pk.withAttachOptions {
+		protocol.OptionalFunc(io, &pk.attachRuntimeID, io.Varuint64)
+	}
 }
 
 type transfer2250 struct {
@@ -96,19 +102,26 @@ func (settings *transferSettings) Marshal(io protocol.IO) {
 
 type addActor2250 struct {
 	packet.AddActor
-	blockType uint64
+	blockType    uint64
+	packUUID     uuid.UUID
+	withPackUUID bool
 }
 
 func (pk *addActor2250) Marshal(io protocol.IO) {
 	pk.AddActor.Marshal(io)
 	if _, ok := pk.PassengerOfBlock.Value(); ok {
 		io.Uint64(&pk.blockType)
+		if pk.withPackUUID {
+			io.UUID(&pk.packUUID)
+		}
 	}
 }
 
 type addPlayer2250 struct {
 	packet.AddPlayer
-	blockType uint64
+	blockType    uint64
+	packUUID     uuid.UUID
+	withPackUUID bool
 }
 
 func (pk *addPlayer2250) Marshal(io protocol.IO) {
@@ -134,6 +147,9 @@ func (io addPlayer2250IO) String(value *string) {
 	if value == &io.packet.DeviceID {
 		if _, ok := io.packet.PassengerOfBlock.Value(); ok {
 			io.Uint64(&io.packet.blockType)
+			if io.packet.withPackUUID {
+				io.UUID(&io.packet.packUUID)
+			}
 		}
 	}
 	io.IO.String(value)
@@ -141,13 +157,18 @@ func (io addPlayer2250IO) String(value *string) {
 
 type passenger2250 struct {
 	packet.SetPassengerOfBlock
-	blockType uint64
+	blockType    uint64
+	packUUID     uuid.UUID
+	withPackUUID bool
 }
 
 func (pk *passenger2250) Marshal(io protocol.IO) {
 	pk.SetPassengerOfBlock.Marshal(io)
 	if _, ok := pk.Data.Value(); ok {
 		io.Uint64(&pk.blockType)
+		if pk.withPackUUID {
+			io.UUID(&pk.packUUID)
+		}
 	}
 }
 

@@ -213,3 +213,56 @@ func TestPreview2250AppendsDelayAndTransferSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestPreview2259NetworkSettings(t *testing.T) {
+	settings := &packet.NetworkSettings{CompressionThreshold: 1, CompressionAlgorithm: 1}
+	for _, test := range []struct {
+		version int32
+		want    []byte
+	}{
+		{2250, []byte{1, 0, 1, 0, 0, 0, 0, 0, 0, 0}},
+		{2259, []byte{1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0}},
+	} {
+		p := Protocol{Version: test.version}
+		buf := new(bytes.Buffer)
+		p.ConvertFromLatest(settings, nil)[0].Marshal(p.NewWriter(buf, 0))
+		if !bytes.Equal(buf.Bytes(), test.want) {
+			t.Fatalf("protocol %d network settings = %x, want %x", test.version, buf.Bytes(), test.want)
+		}
+		in := p.Packets(false)[packet.IDNetworkSettings]()
+		in.Marshal(p.NewReader(buf, 0, true))
+		if decoded := p.ConvertToLatest(in, nil)[0].(*packet.NetworkSettings); buf.Len() != 0 || *decoded != *settings {
+			t.Fatalf("protocol %d network settings = %#v with %d bytes left", test.version, decoded, buf.Len())
+		}
+	}
+}
+
+func TestPreview2259ChatRoom(t *testing.T) {
+	p := Protocol{Version: 2259}
+	in := p.Packets(true)[idChat]().(*chat)
+	buf := bytes.NewBuffer([]byte{1, 'k', 1, 's', 1, 'm', 1, 't', 1, 'r', 1, 'a', 1, 'g', 1, 1, 'c', 0})
+	in.Marshal(p.NewReader(buf, 0, true))
+	if room, present := in.room.Value(); buf.Len() != 0 || !present || room != "c" || in.authorName != "a" || in.signature != "g" {
+		t.Fatalf("chat decoded as %#v with %d bytes left", in, buf.Len())
+	}
+	if converted := p.ConvertToLatest(in, nil); len(converted) != 0 {
+		t.Fatalf("managed chat should be disabled, got %v", converted)
+	}
+}
+
+func TestPreview2259SoundAttachment(t *testing.T) {
+	p := Protocol{Version: 2259}
+	out := p.ConvertFromLatest(&packet.PlaySound{}, nil)[0].(*playSound2250)
+	out.attachRuntimeID = protocol.Option(uint64(300))
+	old, buf := new(bytes.Buffer), new(bytes.Buffer)
+	(&playSound2250{}).Marshal(p.NewWriter(old, 0))
+	out.Marshal(p.NewWriter(buf, 0))
+	if want := append(old.Bytes(), 1, 0xac, 2); !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("attached sound = %x, want %x", buf.Bytes(), want)
+	}
+	in := p.Packets(false)[packet.IDPlaySound]().(*playSound2250)
+	in.Marshal(p.NewReader(buf, 0, true))
+	if id, present := in.attachRuntimeID.Value(); buf.Len() != 0 || !present || id != 300 {
+		t.Fatalf("attached sound decoded as %#v with %d bytes left", in, buf.Len())
+	}
+}

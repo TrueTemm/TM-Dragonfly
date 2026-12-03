@@ -35,7 +35,7 @@ type Protocol struct {
 
 func (p Protocol) ID() int32 {
 	switch p.Version {
-	case 2238, 2239, 2250:
+	case 2238, 2239, 2250, 2259:
 		return p.Version
 	default:
 		return Proto
@@ -50,6 +50,8 @@ func (p Protocol) Ver() string {
 		return "1.26.70.22"
 	case 2250:
 		return "1.26.70.23"
+	case 2259:
+		return "1.26.70.26"
 	default:
 		return "1.26.70.20"
 	}
@@ -59,7 +61,7 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 	pool := p.Protocol.Packets(listener)
 	delete(pool, packet.IDAddVolumeEntity)
 	delete(pool, packet.IDRemoveVolumeEntity)
-	pool[idChat] = func() packet.Packet { return &chat{} }
+	pool[idChat] = func() packet.Packet { return &chat{roomOutsideSignature: p.ID() >= 2259} }
 	pool[packet.IDCommandBlockUpdate] = func() packet.Packet { return &commandBlockUpdate{} }
 	pool[packet.IDStructureBlockUpdate] = func() packet.Packet { return &structureBlockUpdate{} }
 	if p.ID() >= 2238 {
@@ -83,12 +85,19 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 		if listener {
 			pool[idToggleArmour] = func() packet.Packet { return &toggleArmour{} }
 		} else {
-			pool[packet.IDAddActor] = func() packet.Packet { return &addActor2250{} }
-			pool[packet.IDAddPlayer] = func() packet.Packet { return &addPlayer2250{} }
-			pool[packet.IDSetPassengerOfBlock] = func() packet.Packet { return &passenger2250{} }
-			pool[packet.IDPlaySound] = func() packet.Packet { return &playSound2250{} }
+			pool[packet.IDAddActor] = func() packet.Packet { return &addActor2250{withPackUUID: p.ID() >= 2259} }
+			pool[packet.IDAddPlayer] = func() packet.Packet { return &addPlayer2250{withPackUUID: p.ID() >= 2259} }
+			pool[packet.IDSetPassengerOfBlock] = func() packet.Packet { return &passenger2250{withPackUUID: p.ID() >= 2259} }
+			pool[packet.IDPlaySound] = func() packet.Packet { return &playSound2250{withAttachOptions: p.ID() >= 2259} }
 			pool[packet.IDTransfer] = func() packet.Packet { return &transfer2250{} }
 			pool[idMusicFailure] = func() packet.Packet { return &musicFailure{} }
+		}
+	}
+	if p.ID() >= 2259 {
+		pool[idVirtualContainerClose] = func() packet.Packet { return &virtualContainerClose{} }
+		if !listener {
+			pool[packet.IDNetworkSettings] = func() packet.Packet { return &networkSettings2259{} }
+			pool[idVirtualContainerOpen] = func() packet.Packet { return &virtualContainerOpen{} }
 		}
 	}
 	return pool
@@ -123,7 +132,9 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 		return []packet.Packet{&pk.AddPlayer}
 	case *passenger2250:
 		return []packet.Packet{&pk.SetPassengerOfBlock}
-	case *musicFailure, *toggleArmour:
+	case *networkSettings2259:
+		return []packet.Packet{&pk.NetworkSettings}
+	case *musicFailure, *toggleArmour, *virtualContainerOpen, *virtualContainerClose:
 		return nil
 	case *chat:
 		return nil // managed chat is disabled
@@ -132,21 +143,26 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 }
 
 func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
+	if p.ID() >= 2259 {
+		if settings, ok := pk.(*packet.NetworkSettings); ok {
+			return []packet.Packet{&networkSettings2259{NetworkSettings: *settings}}
+		}
+	}
 	out := p.Protocol.ConvertFromLatest(pk, conn)
 	if p.ID() >= 2250 {
 		switch pk := out[0].(type) {
 		case *packet.Text:
 			return []packet.Packet{&text2250{Text: *pk}}
 		case *packet.PlaySound:
-			return []packet.Packet{&playSound2250{PlaySound: *pk}}
+			return []packet.Packet{&playSound2250{PlaySound: *pk, withAttachOptions: p.ID() >= 2259}}
 		case *packet.Transfer:
 			return []packet.Packet{&transfer2250{Transfer: *pk}}
 		case *packet.AddActor:
-			return []packet.Packet{&addActor2250{AddActor: *pk}}
+			return []packet.Packet{&addActor2250{AddActor: *pk, withPackUUID: p.ID() >= 2259}}
 		case *packet.AddPlayer:
-			return []packet.Packet{&addPlayer2250{AddPlayer: *pk}}
+			return []packet.Packet{&addPlayer2250{AddPlayer: *pk, withPackUUID: p.ID() >= 2259}}
 		case *packet.SetPassengerOfBlock:
-			return []packet.Packet{&passenger2250{SetPassengerOfBlock: *pk}}
+			return []packet.Packet{&passenger2250{SetPassengerOfBlock: *pk, withPackUUID: p.ID() >= 2259}}
 		case *packet.ClientBoundDataStore, *packet.ServerBoundDataStore:
 			return nil
 		}
@@ -283,7 +299,10 @@ const idChat = 361
 
 type chat struct {
 	keyID, senderID, roomID, messageID, scanText, redactedText, signature string
+	authorName                                                            string
+	room                                                                  protocol.Optional[string]
 	formatting                                                            protocol.Optional[chatFormatting]
+	roomOutsideSignature                                                  bool
 }
 
 func (*chat) ID() uint32 { return idChat }
@@ -291,11 +310,19 @@ func (*chat) ID() uint32 { return idChat }
 func (pk *chat) Marshal(io protocol.IO) {
 	io.String(&pk.keyID)
 	io.String(&pk.senderID)
-	io.String(&pk.roomID)
+	if !pk.roomOutsideSignature {
+		io.String(&pk.roomID)
+	}
 	io.String(&pk.messageID)
 	io.String(&pk.scanText)
 	io.String(&pk.redactedText)
+	if pk.roomOutsideSignature {
+		io.String(&pk.authorName)
+	}
 	io.String(&pk.signature)
+	if pk.roomOutsideSignature {
+		protocol.OptionalFunc(io, &pk.room, io.String)
+	}
 	protocol.OptionalMarshaler(io, &pk.formatting)
 }
 
