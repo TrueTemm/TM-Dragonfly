@@ -121,7 +121,17 @@ func (*StartGame) ID() uint32 {
 	return v898.IDStartGame
 }
 
+type previewStartGame struct{ StartGame }
+
+func (pk *previewStartGame) Marshal(io protocol.IO) {
+	pk.StartGame.marshal(io, true)
+}
+
 func (pk *StartGame) Marshal(io protocol.IO) {
+	pk.marshal(io, false)
+}
+
+func (pk *StartGame) marshal(io protocol.IO, preview bool) {
 	io.Varint64(&pk.EntityUniqueID)
 	io.Varuint64(&pk.EntityRuntimeID)
 	io.Varint32(&pk.PlayerGameMode)
@@ -200,7 +210,45 @@ func (pk *StartGame) Marshal(io protocol.IO) {
 	io.Bool(&pk.ServerAuthoritativeSound)
 	io.Bool(&pk.IsLoggingChat)
 
-	protocol.OptionalMarshaler(io, &pk.ServerJoinInformation)
+	protocol.OptionalFunc(io, &pk.ServerJoinInformation, func(info *protocol.ServerJoinInformation) {
+		protocol.OptionalFunc(io, &info.GatheringJoinInfo, func(gathering *protocol.GatheringJoinInfo) {
+			worldID, _ := gathering.ExperienceWorldID.Value()
+			worldName, _ := gathering.ExperienceWorldName.Value()
+			targetID, _ := gathering.TargetID.Value()
+			scenarioID, _ := gathering.ScenarioID.Value()
+			serverID, _ := gathering.ServerID.Value()
+			io.UUID(&gathering.ExperienceID)
+			io.String(&gathering.ExperienceName)
+			io.UUID(&worldID)
+			io.String(&worldName)
+			io.String(&gathering.CreatorID)
+			io.UUID(&targetID)
+			io.String(&scenarioID)
+			io.String(&serverID)
+			gathering.ExperienceWorldID = protocol.Option(worldID)
+			gathering.ExperienceWorldName = protocol.Option(worldName)
+			gathering.TargetID = protocol.Option(targetID)
+			gathering.ScenarioID = protocol.Option(scenarioID)
+			gathering.ServerID = protocol.Option(serverID)
+		})
+		protocol.OptionalMarshaler(io, &info.StoreEntryPointInfo)
+		protocol.OptionalFunc(io, &info.PresenceInfo, func(presence *protocol.PresenceInfo) {
+			var experienceName, worldName, richPresenceID string
+			if preview {
+				io.String(&experienceName)
+				io.String(&worldName)
+			} else {
+				var experience, world protocol.Optional[string]
+				protocol.OptionalFunc(io, &experience, io.String)
+				protocol.OptionalFunc(io, &world, io.String)
+			}
+			richPresenceID, _ = presence.RichPresenceID.Value()
+			io.String(&richPresenceID)
+			if richPresenceID != "" {
+				presence.RichPresenceID = protocol.Option(richPresenceID)
+			}
+		})
+	})
 	io.String(&pk.ServerID)
 	io.String(&pk.ScenarioID)
 	io.String(&pk.WorldID)
@@ -241,6 +289,7 @@ func ToLatestStartGame1001(pk *StartGame) *packet.StartGame {
 		ServerID: pk.ServerID, WorldID: pk.WorldID, ScenarioID: pk.ScenarioID, OwnerID: pk.OwnerID,
 		UseBlockNetworkIDHashes:      pk.UseBlockNetworkIDHashes,
 		ServerAuthoritativeSound:     pk.ServerAuthoritativeSound,
+		ServerJoinInformation:        pk.ServerJoinInformation,
 		ServerEditorConnectionPolicy: pk.ServerEditorConnectionPolicy, AllowAnonymousBlockDropsInEditorWorlds: pk.AllowAnonymousBlockDropsInEditorWorlds,
 	}
 }
@@ -280,6 +329,7 @@ func FromLatestStartGame1001(pk *packet.StartGame) *StartGame {
 
 		UseBlockNetworkIDHashes:      true,
 		ServerAuthoritativeSound:     pk.ServerAuthoritativeSound,
+		ServerJoinInformation:        pk.ServerJoinInformation,
 		ServerEditorConnectionPolicy: pk.ServerEditorConnectionPolicy, AllowAnonymousBlockDropsInEditorWorlds: pk.AllowAnonymousBlockDropsInEditorWorlds,
 	}
 }

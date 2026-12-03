@@ -103,6 +103,8 @@ func init() {
 	statePalettes[860] = statePalettes[859]
 	palettes[897] = palettes[898]
 	statePalettes[897] = statePalettes[898]
+	palettes[998] = palettes[1001]
+	statePalettes[998] = statePalettes[1001]
 	statePalettes[2144] = statePalettes[2168]
 	statePalettes[2164] = statePalettes[2168]
 }

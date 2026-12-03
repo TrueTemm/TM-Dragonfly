@@ -76,10 +76,24 @@ func ToLatestShared(proto uint32, pk packet.Packet) ([]packet.Packet, bool) {
 func convertFromLatest(proto uint32, pk packet.Packet) ([]packet.Packet, bool) {
 	switch pk := pk.(type) {
 	case *packet.StartGame:
-		return []packet.Packet{FromLatestStartGame1001(pk)}, true
+		game := FromLatestStartGame1001(pk)
+		if proto == previewProtocol {
+			game.BaseGameVersion, game.GameVersion = previewVersion, previewVersion
+			return []packet.Packet{&previewStartGame{StartGame: *game}}, true
+		}
+		return []packet.Packet{game}, true
 	case *packet.InventoryContent:
+		if proto == previewProtocol {
+			return []packet.Packet{pk}, true
+		}
 		return []packet.Packet{&InventoryContent{WindowID: pk.WindowID, Content: pk.Content, Container: pk.Container,
 			StorageItem: pk.StorageItem}}, true
+	case *packet.ResourcePackStack:
+		if proto == previewProtocol {
+			stack := *pk
+			stack.BaseGameVersion = previewVersion
+			return []packet.Packet{&stack}, true
+		}
 	case *packet.MobArmourEquipment:
 		return []packet.Packet{&MobArmourEquipment{EntityRuntimeID: pk.EntityRuntimeID, Helmet: pk.Helmet,
 			Chestplate: pk.Chestplate, Leggings: pk.Leggings, Boots: pk.Boots, Body: pk.Body}}, true
@@ -126,6 +140,8 @@ func convertToLatest(proto uint32, pk packet.Packet) ([]packet.Packet, bool) {
 	switch pk := pk.(type) {
 	case *StartGame:
 		return []packet.Packet{ToLatestStartGame1001(pk)}, true
+	case *previewStartGame:
+		return []packet.Packet{ToLatestStartGame1001(&pk.StartGame)}, true
 	case *InventoryContent:
 		return []packet.Packet{&packet.InventoryContent{WindowID: pk.WindowID, Content: pk.Content, Container: pk.Container,
 			StorageItem: pk.StorageItem}}, true

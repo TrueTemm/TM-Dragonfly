@@ -27,25 +27,45 @@ import (
 	"github.com/df-mc/dragonfly/multiversion/v786"
 )
 
-type Protocol struct{}
+const (
+	previewProtocol = 998
+	previewVersion  = "1.26.30.28"
+)
 
-func (Protocol) ID() int32 { return 1001 }
+type Protocol struct{ Preview28 bool }
 
-func (Protocol) Ver() string { return "1.26.30" }
-
-func (Protocol) Packets(listener bool) packet.Pool {
-	if listener {
-		return NewClientPool()
+func (p Protocol) ID() int32 {
+	if p.Preview28 {
+		return previewProtocol
 	}
-	return NewServerPool()
+	return 1001
 }
 
-func (Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
-	return v786.Reader786{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: 1001}
+func (p Protocol) Ver() string {
+	if p.Preview28 {
+		return previewVersion
+	}
+	return "1.26.30"
 }
 
-func (Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
-	return v786.Writer786{Writer: protocol.NewWriter(w, shieldID), Proto: 1001}
+func (p Protocol) Packets(listener bool) packet.Pool {
+	pool := NewServerPool()
+	if listener {
+		pool = NewClientPool()
+	}
+	if p.Preview28 {
+		pool[packet.IDStartGame] = func() packet.Packet { return &previewStartGame{} }
+		pool[packet.IDInventoryContent] = func() packet.Packet { return &packet.InventoryContent{} }
+	}
+	return pool
+}
+
+func (p Protocol) NewReader(r minecraft.ByteReader, shieldID int32, enableLimits bool) protocol.IO {
+	return v786.Reader786{Reader: protocol.NewReader(r, shieldID, enableLimits), Proto: uint32(p.ID())}
+}
+
+func (p Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO {
+	return v786.Writer786{Writer: protocol.NewWriter(w, shieldID), Proto: uint32(p.ID())}
 }
 
 func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {

@@ -20,11 +20,14 @@ TM-Dragonfly Project
 package conformance
 
 import (
+	"bytes"
 	"testing"
 
+	"github.com/df-mc/dragonfly/multiversion/v1001"
 	"github.com/df-mc/dragonfly/multiversion/v630"
 	"github.com/df-mc/dragonfly/multiversion/v786"
 	"github.com/df-mc/dragonfly/multiversion/v800"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
@@ -70,6 +73,23 @@ func TestInteractPoolType(t *testing.T) {
 		_, latest := pk.(*packet.Interact)
 		if want := proto.ID() >= 897; latest != want {
 			t.Errorf("protocol %v: client pool decodes Interact as %T (optional position=%v), want optional position=%v", proto.ID(), pk, latest, want)
+		}
+	}
+}
+
+func TestPreview998InventoryContent(t *testing.T) {
+	for _, tc := range []struct {
+		proto v1001.Protocol
+		want  []byte
+	}{
+		{proto: v1001.Protocol{Preview28: true}, want: []byte{1, 1, 0, 0, 0, 0}},
+		{proto: v1001.Protocol{}, want: append([]byte{1, 1}, make([]byte, 18)...)},
+	} {
+		source := &packet.InventoryContent{WindowID: 1, Content: []protocol.ItemInstance{{}}}
+		buf := new(bytes.Buffer)
+		tc.proto.ConvertFromLatest(source, nil)[0].Marshal(tc.proto.NewWriter(buf, 0))
+		if !bytes.Equal(buf.Bytes(), tc.want) {
+			t.Errorf("protocol %d inventory content = %x, want %x", tc.proto.ID(), buf.Bytes(), tc.want)
 		}
 	}
 }
