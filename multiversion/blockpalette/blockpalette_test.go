@@ -104,3 +104,26 @@ func TestRemapChunkPreservesStructure(t *testing.T) {
 		t.Fatalf("trailer corrupted: % x", rest)
 	}
 }
+
+func TestStairCornerHashAcrossProtocols(t *testing.T) {
+	world.DefaultBlockRegistry.Finalize()
+	const name = "minecraft:oak_stairs"
+	old := map[string]any{"upside_down_bit": uint8(0), "weirdo_direction": int32(0)}
+	rid, ok := world.DefaultBlockRegistry.StateToRuntimeID(name, old)
+	if !ok {
+		t.Fatal("oak stairs missing from the server registry")
+	}
+	corner := map[string]any{"upside_down_bit": uint8(0), "weirdo_direction": int32(0), "minecraft:corner": "none"}
+	want := world.NetworkBlockHash(name, corner)
+	if got := blockpalette.HashFor(2169, rid); got == want {
+		t.Fatalf("protocol 2169 got corner hash %d", got)
+	}
+	for _, id := range []uint32{2177, 2192, 2193, 2207, 2216, 2223, 2225, 2269} {
+		if got := blockpalette.HashFor(id, rid); got != want {
+			t.Fatalf("protocol %d oak stairs hash = %d, want %d", id, got, want)
+		}
+		if got := blockpalette.RuntimeIDFor(id, want); got != rid {
+			t.Fatalf("protocol %d oak stairs runtime id = %d, want %d", id, got, rid)
+		}
+	}
+}

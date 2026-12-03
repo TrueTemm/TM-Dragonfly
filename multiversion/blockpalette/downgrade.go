@@ -112,7 +112,7 @@ type statePalette struct {
 }
 
 func HashFor(protocol, rid uint32) uint32 {
-	if isNative(protocol) {
+	if protocol >= stairCornerProtocol {
 		if h := nativeStairHash(rid); h != 0 {
 			return h // stairs gained minecraft:corner in 1.26.50
 		}
@@ -132,7 +132,7 @@ func HashFor(protocol, rid uint32) uint32 {
 }
 
 func RuntimeIDFor(protocol, hash uint32) uint32 {
-	if isNative(protocol) {
+	if protocol >= stairCornerProtocol {
 		if rid, ok := nativeStairRID(hash); ok {
 			return rid // stairs placed by a 1.26.50 client
 		}

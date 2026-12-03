@@ -24,7 +24,6 @@ import (
 	"sync"
 
 	"github.com/df-mc/dragonfly/server/world"
-	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
 var (
@@ -33,7 +32,7 @@ var (
 	stairsRev  map[uint32]uint32 // 1.26.50 hash -> dragonfly rid
 )
 
-func isNative(proto uint32) bool { return proto == uint32(protocol.CurrentProtocol) }
+const stairCornerProtocol = 2177
 
 func buildStairs() {
 	stairsFwd, stairsRev = map[uint32]uint32{}, map[uint32]uint32{}
