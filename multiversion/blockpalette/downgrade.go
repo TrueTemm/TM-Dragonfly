@@ -67,6 +67,7 @@ var statePalettes = map[uint32]*statePalette{
 	589:  {file: 589, version: ver(1, 20, 0), sequential: true},
 	594:  {file: 594, version: ver(1, 20, 10), sequential: true},
 	598:  {file: 598, version: ver(1, 20, 10), sequential: true},
+	609:  {file: 609, version: ver(1, 20, 20), sequential: true},
 	618:  {file: 618, version: ver(1, 20, 30), sequential: true},
 	622:  {file: 622, version: ver(1, 20, 40), sequential: true},
 	630:  {file: 630, version: ver(1, 20, 50), sequential: true},

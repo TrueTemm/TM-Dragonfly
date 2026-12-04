@@ -31,7 +31,7 @@ import (
 
 func TestLegacyEveryStateAndChunkStorage(t *testing.T) {
 	world.DefaultBlockRegistry.Finalize()
-	for proto, count := range map[uint32]uint32{589: 13141, 594: 13141, 598: 13141, 618: 13129, 622: 13121, 630: 14127} {
+	for proto, count := range map[uint32]uint32{589: 13141, 594: 13141, 598: 13141, 609: 13141, 618: 13129, 622: 13121, 630: 14127} {
 		t.Run(fmt.Sprint(proto), func(t *testing.T) {
 			p := statePalettes[proto]
 			p.build()
@@ -154,6 +154,7 @@ func TestLegacyRuntimePaletteBounds(t *testing.T) {
 	}{
 		{589, 13141, []uint32{1743, 11372, 11076, 8918, 656}},
 		{594, 13141, []uint32{1747, 11364, 11064, 8899, 657}},
+		{609, 13141, []uint32{1755, 11359, 11058, 8888, 661}},
 		{618, 13129, []uint32{1757, 11347, 11045, 8903, 663}},
 		{622, 13121, []uint32{1757, 11343, 11041, 8899, 663}},
 	} {
