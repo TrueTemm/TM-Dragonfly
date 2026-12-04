@@ -884,6 +884,32 @@
     "stone_sword": 314,
     "wire_origin_protocol": 594
   },
+  "609": {
+    "fixtures": {
+      "auto": "AQUBDXsBAAD/////",
+      "beacon": "AQUBCgAAAP////8=",
+      "consume": "AQUBBQAAAAAA/////w==",
+      "create": "AQUBBgAA/////w==",
+      "creative": "AQUBDocDAP////8=",
+      "creative_take": "AQUDDocDEwH0BAEAAAAKAAAAAAAAAAAAAAEAATwyBRwAAAD/////",
+      "destroy": "AQUBBAAAAAAA/////w==",
+      "drop": "AQUBAwAAAAAAAP////8=",
+      "grindstone": "AQUBEHsGAP////8=",
+      "lab": "AQUBCQD/////",
+      "loom": "AQUBEQNjcmUA/////w==",
+      "mine": "AQUBCwAAAAD/////",
+      "nonimplemented": "AQUBEgD/////",
+      "optional": "AQUBD3sAAAAAAP////8=",
+      "place": "AQUBAQAAAAAAAAAA/////w==",
+      "recipe": "AQUBDHsA/////w==",
+      "results": "AQUBEwH0BAEAAAAKAAAAAAAAAAAAAAEA/////w==",
+      "swap": "AQUBAgAAAAAAAAD/////",
+      "take": "AQUBAAE8MgUcAAAA/////w=="
+    },
+    "revision": "c4095e5a3509664cdbfa05811942a6310c0d282b",
+    "stone_sword": 314,
+    "wire_origin_protocol": 594
+  },
   "618": {
     "fixtures": {
       "auto": "AQUBDXsBAAD/////",

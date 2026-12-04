@@ -45,7 +45,7 @@ func (p spawnProbeProtocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Co
 }
 
 func TestLegacySpawnPacketOrder(t *testing.T) {
-	for _, id := range []int32{589, 594, 598, 618, 622, 630} {
+	for _, id := range []int32{589, 594, 598, 609, 618, 622, 630} {
 		t.Run(fmt.Sprint(id), func(t *testing.T) {
 			conf := Config{Compression: packet.SnappyCompression, AuthDisabled: true, Allower: allower{}}
 			uc := DefaultConfig()

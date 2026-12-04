@@ -39,7 +39,7 @@ type legacyPalette struct {
 }
 
 var legacyPalettes = map[uint32]*legacyPalette{
-	589: {}, 594: {}, 598: {}, 618: {}, 622: {}, 630: {},
+	589: {}, 594: {}, 598: {}, 609: {}, 618: {}, 622: {}, 630: {},
 }
 
 func (p *legacyPalette) load(proto uint32) {

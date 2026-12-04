@@ -1,0 +1,15 @@
+{
+  "protocol": 609,
+  "version": "1.20.20.23",
+  "bds_sha256": "06dd19dc9b9e892a05c0a4e9a8dd50bc828da9546c1bc5453f320c43066f4ab1",
+  "download_url": "https://www.minecraft.net/bedrockdedicatedserver/bin-linux-preview/bedrock-server-1.20.20.23.zip",
+  "block_palette_states": 13141,
+  "item_registry_from_protocol": 594,
+  "biome_and_entity_registries_from_protocol": 598,
+  "particle_registry_matches_protocol": 598,
+  "wire_fixtures_origin_protocol": 594,
+  "files": {
+    "level_sound_id_map.json": "7cff9d8953ed7808976bdbd4d3702347e5ce1228842d3900687e1a08cee07fab",
+    "states_609.txt.gz": "248d5befe03b272ce40dd822386be17e7560b02ea167c169ead03ea97c7faa76"
+  }
+}

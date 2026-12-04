@@ -70,6 +70,26 @@ func TestPreview609CameraPackets(t *testing.T) {
 	}
 }
 
+func TestPreview609SoundIDs(t *testing.T) {
+	p := Protocol{Version: 609}
+	source := &packet.LevelSoundEvent{SoundType: "note.bass"}
+	out := p.ConvertFromLatest(source, nil)
+	if len(out) != 1 {
+		t.Fatalf("note.bass converted into %d packets", len(out))
+	}
+	buf := new(bytes.Buffer)
+	out[0].Marshal(p.NewWriter(buf, 0))
+	if !bytes.HasPrefix(buf.Bytes(), []byte{0xd6, 0x03}) {
+		t.Fatalf("note.bass has unexpected wire bytes %x", buf.Bytes())
+	}
+	in := p.Packets(true)[packet.IDLevelSoundEvent]()
+	in.Marshal(p.NewReader(buf, 0, true))
+	got := p.ConvertToLatest(in, nil)[0].(*packet.LevelSoundEvent)
+	if buf.Len() != 0 || got.SoundType != source.SoundType {
+		t.Fatalf("sound decoded as %q with %d bytes left", got.SoundType, buf.Len())
+	}
+}
+
 func TestLegacyVanillaComponentsAndFallingBlocks(t *testing.T) {
 	world.DefaultBlockRegistry.Finalize()
 	for _, proto := range []int32{589, 594, 598, 618, 622, 630} {

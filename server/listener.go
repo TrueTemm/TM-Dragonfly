@@ -103,7 +103,7 @@ func (uc UserConfig) acceptedProtocols() []minecraft.Protocol {
 	}
 	if uc.Network.EnablePreviews {
 		stable = append(stable,
-			v630.Protocol{Version: 598}, v786.Protocol{Preview24: true}, v898.Protocol{Preview28: true}, v1001.Protocol{Preview28: true},
+			v630.Protocol{Version: 598}, v630.Protocol{Version: 609}, v786.Protocol{Preview24: true}, v898.Protocol{Preview28: true}, v1001.Protocol{Preview28: true},
 			v2168.Protocol{PreviewVersion: 2138}, v2168.Protocol{PreviewVersion: 2144}, v2168.Protocol{PreviewVersion: 2164},
 			v2169.Protocol{Version: 2171}, v2169.Protocol{Version: 2177}, v2169.Protocol{Version: 2181},
 			v2169.Protocol{Version: 2187}, v2193.Preview2192{}, v2216.Protocol{Version: 2207},

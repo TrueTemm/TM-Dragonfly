@@ -179,7 +179,7 @@ var versionedVanillaPacks = map[string]bool{
 //go:embed data/*
 var oldRegistries embed.FS
 
-var versions = map[uint32]string{589: "1.20.0", 594: "1.20.10", 598: "1.20.20", 618: "1.20.30", 622: "1.20.40", 630: "1.20.50"}
+var versions = map[uint32]string{589: "1.20.0", 594: "1.20.10", 598: "1.20.20", 609: "1.20.20.23", 618: "1.20.30", 622: "1.20.40", 630: "1.20.50"}
 
 type registry struct {
 	biomes, entities []byte
@@ -198,22 +198,26 @@ func init() {
 		if proto == 630 {
 			continue
 		}
-		read := func(name string) []byte {
-			data, err := oldRegistries.ReadFile(fmt.Sprintf("data/%d/%s", proto, name))
+		readFrom := func(p uint32, name string) []byte {
+			data, err := oldRegistries.ReadFile(fmt.Sprintf("data/%d/%s", p, name))
 			if err != nil {
 				panic(err)
 			}
 			return data
 		}
-		r := &registry{biomes: read("biome_definitions.nbt"), entities: read("entity_identifiers.nbt"), soundNames: map[uint32]string{}, particles: map[int32]int32{}}
-		if err := json.Unmarshal(read("level_sound_id_map.json"), &r.sounds); err != nil {
+		dataProto := proto
+		if proto == 609 {
+			dataProto = 598
+		}
+		r := &registry{biomes: readFrom(dataProto, "biome_definitions.nbt"), entities: readFrom(dataProto, "entity_identifiers.nbt"), soundNames: map[uint32]string{}, particles: map[int32]int32{}}
+		if err := json.Unmarshal(readFrom(proto, "level_sound_id_map.json"), &r.sounds); err != nil {
 			panic(err)
 		}
 		for name, id := range r.sounds {
 			r.soundNames[id] = name
 		}
 		var available map[string]int32
-		if err := json.Unmarshal(read("particle_id_map.json"), &available); err != nil {
+		if err := json.Unmarshal(readFrom(dataProto, "particle_id_map.json"), &available); err != nil {
 			panic(err)
 		}
 		ids := map[int32]bool{}
