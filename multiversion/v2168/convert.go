@@ -20,8 +20,10 @@ TM-Dragonfly Project
 package v2168
 
 import (
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 
+	"github.com/df-mc/dragonfly/multiversion/v1001"
 	"github.com/df-mc/dragonfly/multiversion/v2169"
 	"github.com/df-mc/dragonfly/multiversion/v2193"
 	"github.com/df-mc/dragonfly/multiversion/v786"
@@ -42,30 +44,49 @@ func ToLatestShared(proto uint32, pk packet.Packet) ([]packet.Packet, bool) {
 	return v2169.ToLatestShared(proto, pk)
 }
 
+type transfer2138 struct{ packet.Transfer }
+
+func (pk *transfer2138) Marshal(io protocol.IO) {
+	io.String(&pk.Address)
+	io.Uint16(&pk.Port)
+	io.Bool(&pk.ReloadWorld)
+	protocol.OptionalFunc(io, &pk.GatheringJoinInfo, func(info *protocol.GatheringJoinInfo) {
+		v1001.MarshalGatheringJoinInfo(io, info)
+	})
+}
+
+func usesEarlyPreviewPackets(proto uint32) bool {
+	return proto == 2138 || proto == 2144
+}
+
 func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok bool) {
 	switch pk := pk.(type) {
 	case *packet.ItemStackResponse:
 		return []packet.Packet{fromLatestItemStackResponse(pk)}, true
 	case *packet.StartGame:
-		if proto == 2144 {
+		if usesEarlyPreviewPackets(proto) {
 			out, _ := v2169.FromLatestShared(proto, pk)
 			return []packet.Packet{&startGame2144{StartGame: *out[0].(*v2193.StartGame)}}, true
 		}
 	case *packet.LevelChunk, *packet.MoveActorDelta:
-		if proto == 2144 {
+		if usesEarlyPreviewPackets(proto) {
 			return v786.FromLatestShared(proto, pk)
 		}
 	case *packet.PlayerList:
-		if proto == 2144 {
+		if usesEarlyPreviewPackets(proto) {
 			return []packet.Packet{v800.FromLatestPlayerList800(pk)}, true
 		}
 	case *packet.PlayerAuthInput:
-		if proto == 2144 {
+		if usesEarlyPreviewPackets(proto) {
 			return []packet.Packet{&playerAuthInput2144{PlayerAuthInput: *v786.FromLatestPlayerAuthInput(pk)}}, true
 		}
 	case *packet.ResourcePacksInfo:
-		if proto == 2144 {
+		if usesEarlyPreviewPackets(proto) {
 			return []packet.Packet{&resourcePacksInfo{ResourcePacksInfo: *pk}}, true
+		}
+	case *packet.Transfer:
+		if proto == 2138 {
+			return []packet.Packet{&transfer2138{Transfer: *pk}}, true
 		}
 	case *packet.SetScore:
 		return []packet.Packet{fromLatestSetScore(pk)}, true
@@ -87,6 +108,8 @@ func convertToLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok bo
 		return []packet.Packet{v786.ToLatestPlayerAuthInput(&pk.PlayerAuthInput)}, true
 	case *resourcePacksInfo:
 		return []packet.Packet{&pk.ResourcePacksInfo}, true
+	case *transfer2138:
+		return []packet.Packet{&pk.Transfer}, true
 	case *SetScore:
 		return []packet.Packet{toLatestSetScore(pk)}, true
 	}

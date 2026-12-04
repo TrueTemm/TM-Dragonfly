@@ -105,13 +105,14 @@ func init() {
 	statePalettes[897] = statePalettes[898]
 	palettes[998] = palettes[1001]
 	statePalettes[998] = statePalettes[1001]
+	statePalettes[2138] = statePalettes[2168]
 	statePalettes[2144] = statePalettes[2168]
 	statePalettes[2164] = statePalettes[2168]
 }
 
 func Supported(proto uint32) bool {
 	switch proto {
-	case 2144, 2164, 2168, 2169, 2171, 2177, 2181, 2187, 2192, 2193, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269:
+	case 2138, 2144, 2164, 2168, 2169, 2171, 2177, 2181, 2187, 2192, 2193, 2207, 2208, 2211, 2216, 2223, 2235, 2238, 2239, 2250, 2259, 2269:
 		return true
 	}
 	_, ok := palettes[proto]

@@ -41,6 +41,8 @@ func (p Protocol) Ver() string { return gameVersion(uint32(p.ID())) }
 
 func gameVersion(id uint32) string {
 	switch id {
+	case 2138:
+		return "1.26.40.24"
 	case 2144:
 		return "1.26.40.26"
 	case 2164:

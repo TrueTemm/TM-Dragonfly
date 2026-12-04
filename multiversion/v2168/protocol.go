@@ -33,7 +33,7 @@ type Protocol struct{ PreviewVersion int32 }
 
 func (p Protocol) ID() int32 {
 	switch p.PreviewVersion {
-	case 2144, 2164:
+	case 2138, 2144, 2164:
 		return p.PreviewVersion
 	default:
 		return 2168
@@ -42,6 +42,8 @@ func (p Protocol) ID() int32 {
 
 func (p Protocol) Ver() string {
 	switch p.ID() {
+	case 2138:
+		return "1.26.40.24"
 	case 2144:
 		return "1.26.40.26"
 	case 2164:
@@ -58,13 +60,16 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 	} else {
 		pool = NewServerPool()
 	}
-	if p.ID() == 2144 {
+	if usesEarlyPreviewPackets(uint32(p.ID())) {
 		pool[packet.IDResourcePacksInfo] = func() packet.Packet { return &resourcePacksInfo{} }
 		pool[packet.IDStartGame] = func() packet.Packet { return &startGame2144{} }
 		pool[packet.IDLevelChunk] = func() packet.Packet { return &v786.LevelChunk{} }
 		pool[packet.IDMoveActorDelta] = func() packet.Packet { return &v786.MoveActorDelta{} }
 		pool[packet.IDPlayerList] = func() packet.Packet { return &v800.PlayerList{} }
 		pool[packet.IDPlayerAuthInput] = func() packet.Packet { return &playerAuthInput2144{} }
+	}
+	if p.ID() == 2138 {
+		pool[packet.IDTransfer] = func() packet.Packet { return &transfer2138{} }
 	}
 	return pool
 }

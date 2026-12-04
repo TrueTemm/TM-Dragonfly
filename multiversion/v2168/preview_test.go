@@ -28,6 +28,23 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
+func TestPreview2138Transfer(t *testing.T) {
+	p := Protocol{PreviewVersion: 2138}
+	source := &packet.Transfer{Address: "example.org", Port: 19132}
+	buf := new(bytes.Buffer)
+	p.ConvertFromLatest(source, nil)[0].Marshal(p.NewWriter(buf, 0))
+	want := []byte("\x0bexample.org\xbc\x4a\x00\x00")
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("transfer = %x, want %x", buf.Bytes(), want)
+	}
+	in := p.Packets(false)[packet.IDTransfer]()
+	in.Marshal(p.NewReader(buf, 0, true))
+	got := p.ConvertToLatest(in, nil)[0].(*packet.Transfer)
+	if buf.Len() != 0 || got.Address != source.Address || got.Port != source.Port {
+		t.Fatalf("transfer decoded as %#v with %d bytes left", got, buf.Len())
+	}
+}
+
 func TestPreview2144GameRules(t *testing.T) {
 	p := Protocol{PreviewVersion: 2144}
 	fixture, err := hex.DecodeString("020f706c61796572576179706f696e74730102010000000a6c6f6361746f72626172010101")

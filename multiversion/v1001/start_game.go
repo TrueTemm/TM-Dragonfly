@@ -212,24 +212,7 @@ func (pk *StartGame) marshal(io protocol.IO, preview bool) {
 
 	protocol.OptionalFunc(io, &pk.ServerJoinInformation, func(info *protocol.ServerJoinInformation) {
 		protocol.OptionalFunc(io, &info.GatheringJoinInfo, func(gathering *protocol.GatheringJoinInfo) {
-			worldID, _ := gathering.ExperienceWorldID.Value()
-			worldName, _ := gathering.ExperienceWorldName.Value()
-			targetID, _ := gathering.TargetID.Value()
-			scenarioID, _ := gathering.ScenarioID.Value()
-			serverID, _ := gathering.ServerID.Value()
-			io.UUID(&gathering.ExperienceID)
-			io.String(&gathering.ExperienceName)
-			io.UUID(&worldID)
-			io.String(&worldName)
-			io.String(&gathering.CreatorID)
-			io.UUID(&targetID)
-			io.String(&scenarioID)
-			io.String(&serverID)
-			gathering.ExperienceWorldID = protocol.Option(worldID)
-			gathering.ExperienceWorldName = protocol.Option(worldName)
-			gathering.TargetID = protocol.Option(targetID)
-			gathering.ScenarioID = protocol.Option(scenarioID)
-			gathering.ServerID = protocol.Option(serverID)
+			MarshalGatheringJoinInfo(io, gathering)
 		})
 		protocol.OptionalMarshaler(io, &info.StoreEntryPointInfo)
 		protocol.OptionalFunc(io, &info.PresenceInfo, func(presence *protocol.PresenceInfo) {
@@ -253,6 +236,27 @@ func (pk *StartGame) marshal(io protocol.IO, preview bool) {
 	io.String(&pk.ScenarioID)
 	io.String(&pk.WorldID)
 	io.String(&pk.OwnerID)
+}
+
+func MarshalGatheringJoinInfo(io protocol.IO, gathering *protocol.GatheringJoinInfo) {
+	worldID, _ := gathering.ExperienceWorldID.Value()
+	worldName, _ := gathering.ExperienceWorldName.Value()
+	targetID, _ := gathering.TargetID.Value()
+	scenarioID, _ := gathering.ScenarioID.Value()
+	serverID, _ := gathering.ServerID.Value()
+	io.UUID(&gathering.ExperienceID)
+	io.String(&gathering.ExperienceName)
+	io.UUID(&worldID)
+	io.String(&worldName)
+	io.String(&gathering.CreatorID)
+	io.UUID(&targetID)
+	io.String(&scenarioID)
+	io.String(&serverID)
+	gathering.ExperienceWorldID = protocol.Option(worldID)
+	gathering.ExperienceWorldName = protocol.Option(worldName)
+	gathering.TargetID = protocol.Option(targetID)
+	gathering.ScenarioID = protocol.Option(scenarioID)
+	gathering.ServerID = protocol.Option(serverID)
 }
 
 func ToLatestStartGame1001(pk *StartGame) *packet.StartGame {

@@ -49,6 +49,39 @@
     "revision": "6353c49baf32edb06fb6af7a3c9c29baff9e2f6f",
     "stone_sword": 343
   },
+  "2138": {
+    "fixtures": {
+      "auto": "AQUBCw17AQAA/////w==",
+      "beacon": "AQUBCAoAAAD/////",
+      "consume": "AQUBBQUAAAAAAAAAAAD/////",
+      "create": "AQUBBgYAAP////8=",
+      "creative": "AQUBDA6HAwEA/////w==",
+      "creative_take": "AQUDDA6HAwEREwEBARVtaW5lY3JhZnQ6c3RvbmVfc3dvcmQAAQAACgAAAAAAAAAAAAABAAABPAAy/f///xwAAAAAAAAA/////w==",
+      "destroy": "AQUBBAQAAAAAAAAAAAD/////",
+      "drop": "AQUBAwMAAAAAAAAAAAAA/////w==",
+      "grindstone": "AQUBDhB7AAAAAQYA/////w==",
+      "lab": "AQUBBwkA/////w==",
+      "loom": "AQUBDxEDY3JlAQD/////",
+      "mine": "AQUBCQsAAAAAAAAA/////w==",
+      "nonimplemented": "AQUBEBIA/////w==",
+      "optional": "AQUBDQ97AAAAAAD/////",
+      "place": "AQUBAQEAAAAAAAAAAAAAAAAAAAAA/////w==",
+      "recipe": "AQUBCgx7AQD/////",
+      "results": "AQUBERMBAQEVbWluZWNyYWZ0OnN0b25lX3N3b3JkAAEAAAoAAAAAAAAAAAAAAQD/////",
+      "swap": "AQUBAgIAAAAAAAAAAAAAAAAAAAD/////",
+      "take": "AQUBAAABPAAy/f///xwAAAAAAAAA/////w=="
+    },
+    "inventory": {
+      "content_absent": "AAAcAAAAAAAAAAAA",
+      "content_dynamic": "AAAcAQQDAgEAAAAAAAAAAA==",
+      "response_absent": "AQAFAQEBHAABAwMBAQE2BWJsYWRlAAQ=",
+      "response_dynamic": "AQAFAQEBHAEEAwIBAQMDAQEBNgVibGFkZQAE",
+      "slot_absent": "AAMBHAAAAAAAAAAAAAA=",
+      "slot_dynamic": "AAMBHAEEAwIBAAAAAAAAAAAA"
+    },
+    "revision": "4794743244247a9395360bced1f294d4882c4df0",
+    "stone_sword": 343
+  },
   "2144": {
     "fixtures": {
       "auto": "AQUBCw17AQAA/////w==",
