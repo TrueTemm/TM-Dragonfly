@@ -40,6 +40,36 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
+func TestPreview609CameraPackets(t *testing.T) {
+	p := Protocol{Version: 609}
+	for _, tc := range []struct {
+		packet packet.Packet
+		wire   []byte
+	}{
+		{
+			packet: &packet.CameraPresets{Presets: []protocol.CameraPreset{{Name: "test", PosX: protocol.Option(float32(2))}}},
+			wire:   []byte("\x01\x04test\x00\x01\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00"),
+		},
+		{
+			packet: &packet.CameraInstruction{Set: protocol.Option(protocol.CameraInstructionSet{Preset: 42, Default: protocol.Option(true)})},
+			wire:   []byte{1, 42, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0},
+		},
+	} {
+		buf := new(bytes.Buffer)
+		wirePacket := p.ConvertFromLatest(tc.packet, nil)[0]
+		wirePacket.Marshal(p.NewWriter(buf, 0))
+		if !bytes.Equal(buf.Bytes(), tc.wire) {
+			t.Fatalf("%T wire = %x, want %x", tc.packet, buf.Bytes(), tc.wire)
+		}
+		incoming := p.Packets(false)[wirePacket.ID()]()
+		incoming.Marshal(p.NewReader(buf, 0, true))
+		got := p.ConvertToLatest(incoming, nil)[0]
+		if buf.Len() != 0 || !reflect.DeepEqual(got, tc.packet) {
+			t.Fatalf("%T decoded as %#v with %d bytes left", tc.packet, got, buf.Len())
+		}
+	}
+}
+
 func TestLegacyVanillaComponentsAndFallingBlocks(t *testing.T) {
 	world.DefaultBlockRegistry.Finalize()
 	for _, proto := range []int32{589, 594, 598, 618, 622, 630} {

@@ -58,6 +58,10 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 	if p.ID() < 618 {
 		delete(pool, 305)
 	}
+	if p.ID() == 609 {
+		pool[packet.IDCameraPresets] = func() packet.Packet { return &cameraPresets609{} }
+		pool[packet.IDCameraInstruction] = func() packet.Packet { return &cameraInstruction609{} }
+	}
 	if p.ID() < 594 {
 		delete(pool, 304)
 	}
@@ -74,6 +78,10 @@ func (p Protocol) NewWriter(w minecraft.ByteWriter, shieldID int32) protocol.IO 
 
 func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
 	switch pk := pk.(type) {
+	case *cameraPresets609:
+		return []packet.Packet{&pk.CameraPresets}
+	case *cameraInstruction609:
+		return []packet.Packet{&pk.CameraInstruction}
 	case *packet.ClientCacheStatus:
 		cp := *pk
 		cp.Enabled = false
@@ -114,6 +122,14 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 
 func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []packet.Packet {
 	switch pk := pk.(type) {
+	case *packet.CameraPresets:
+		if p.ID() == 609 {
+			return []packet.Packet{&cameraPresets609{CameraPresets: *pk}}
+		}
+	case *packet.CameraInstruction:
+		if p.ID() == 609 {
+			return []packet.Packet{&cameraInstruction609{CameraInstruction: *pk}}
+		}
 	case *packet.PlayStatus:
 		if pk.Status == packet.PlayStatusPlayerSpawn {
 			data := registryFor(uint32(p.ID())).biomes
