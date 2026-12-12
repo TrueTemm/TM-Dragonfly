@@ -110,7 +110,7 @@ func (uc UserConfig) acceptedProtocols() []minecraft.Protocol {
 			v2216.Protocol{Version: 2208}, v2216.Protocol{Version: 2211}, v2216.Protocol{},
 			native.Preview2223{}, v2235.Protocol{}, v2235.Protocol{Version: 2238},
 			v2235.Protocol{Version: 2239}, v2235.Protocol{Version: 2250},
-			v2235.Protocol{Version: 2269},
+			v2235.Protocol{Version: 2269}, v2235.Protocol{Version: 2272},
 		)
 	}
 	return stable

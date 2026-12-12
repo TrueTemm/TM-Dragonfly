@@ -118,7 +118,7 @@ func TestStairCornerHashAcrossProtocols(t *testing.T) {
 	if got := blockpalette.HashFor(2169, rid); got == want {
 		t.Fatalf("protocol 2169 got corner hash %d", got)
 	}
-	for _, id := range []uint32{2177, 2192, 2193, 2207, 2216, 2223, 2225, 2269} {
+	for _, id := range []uint32{2177, 2192, 2193, 2207, 2216, 2223, 2225, 2269, 2272} {
 		if got := blockpalette.HashFor(id, rid); got != want {
 			t.Fatalf("protocol %d oak stairs hash = %d, want %d", id, got, want)
 		}

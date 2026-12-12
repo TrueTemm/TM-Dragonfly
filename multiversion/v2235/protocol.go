@@ -35,7 +35,7 @@ type Protocol struct {
 
 func (p Protocol) ID() int32 {
 	switch p.Version {
-	case 2238, 2239, 2250, 2259, 2269:
+	case 2238, 2239, 2250, 2259, 2269, 2272:
 		return p.Version
 	default:
 		return Proto
@@ -54,6 +54,8 @@ func (p Protocol) Ver() string {
 		return "1.26.70"
 	case 2269:
 		return "1.27.0.20"
+	case 2272:
+		return "1.27.0.22"
 	default:
 		return "1.26.70.20"
 	}

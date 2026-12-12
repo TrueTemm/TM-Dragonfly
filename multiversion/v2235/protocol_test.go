@@ -222,6 +222,7 @@ func TestPreview2259NetworkSettings(t *testing.T) {
 	}{
 		{2250, []byte{1, 0, 1, 0, 0, 0, 0, 0, 0, 0}},
 		{2259, []byte{1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0}},
+		{2272, []byte{1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0}},
 	} {
 		p := Protocol{Version: test.version}
 		buf := new(bytes.Buffer)
@@ -350,5 +351,46 @@ func TestStable2670NetworkSettings(t *testing.T) {
 	want := []byte{0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0}
 	if !bytes.Equal(buf.Bytes(), want) {
 		t.Fatalf("network settings = %x, want %x", buf.Bytes(), want)
+	}
+}
+
+func TestPreview2272GlobalChatSlot(t *testing.T) {
+	p := Protocol{Version: 2272}
+	if p.ID() != 2272 || p.Ver() != "1.27.0.22" {
+		t.Fatalf("preview protocol = %d %s", p.ID(), p.Ver())
+	}
+	source := &packet.StartGame{ServerJoinInformation: protocol.Option(protocol.ServerJoinInformation{}), ServerID: "preview"}
+	out := p.ConvertFromLatest(source, nil)[0].(*startGame)
+	out.managedChat, out.globalChat = protocol.Option(true), true
+	buf := new(bytes.Buffer)
+	out.Marshal(p.NewWriter(buf, 0))
+	tail := []byte{1, 1, 1, 7, 'p', 'r', 'e', 'v', 'i', 'e', 'w', 0, 0, 0}
+	if !bytes.HasSuffix(buf.Bytes(), tail) {
+		t.Fatalf("join information = %x", buf.Bytes())
+	}
+	in := p.Packets(false)[packet.IDStartGame]().(*startGame)
+	in.Marshal(p.NewReader(buf, 0, true))
+	if enabled, present := in.managedChat.Value(); buf.Len() != 0 || !present || !enabled || !in.globalChat || in.ServerID != source.ServerID {
+		t.Fatalf("decoded join information = %#v", in)
+	}
+}
+
+func TestResourcePackFormatOutsidePreview2269(t *testing.T) {
+	for _, id := range []int32{2259, 2272} {
+		p := Protocol{Version: id}
+		source := &packet.ResourcePacksInfo{TexturePacks: []protocol.TexturePackInfo{{Version: "1", DownloadURL: "url", RTXEnabled: true}}}
+		out := p.ConvertFromLatest(source, nil)[0]
+		got, want := new(bytes.Buffer), new(bytes.Buffer)
+		out.Marshal(p.NewWriter(got, 0))
+		source.Marshal(protocol.NewWriter(want, 0))
+		if !bytes.Equal(got.Bytes(), want.Bytes()) {
+			t.Fatalf("protocol %d resource packs = %x, want %x", id, got.Bytes(), want.Bytes())
+		}
+		in := p.Packets(false)[packet.IDResourcePacksInfo]()
+		in.Marshal(p.NewReader(got, 0, true))
+		decoded := p.ConvertToLatest(in, nil)[0].(*packet.ResourcePacksInfo)
+		if got.Len() != 0 || len(decoded.TexturePacks) != 1 || decoded.TexturePacks[0] != source.TexturePacks[0] {
+			t.Fatalf("protocol %d decoded resource packs = %#v", id, decoded)
+		}
 	}
 }
