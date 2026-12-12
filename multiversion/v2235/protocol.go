@@ -77,7 +77,7 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 		if p.ID() >= 2239 {
 			pool[packet.IDResourcePackStack] = func() packet.Packet { return &resourcePackStack{} }
 		}
-		pool[packet.IDStartGame] = func() packet.Packet { return &startGame{withGlobalChat: p.ID() >= 2269} }
+		pool[packet.IDStartGame] = func() packet.Packet { return &startGame{withGlobalChat: p.ID() >= 2272} }
 		pool[packet.IDCommandOutput] = func() packet.Packet { return &commandOutput{} }
 	}
 	if p.ID() >= 2250 {
@@ -105,6 +105,9 @@ func (p Protocol) Packets(listener bool) packet.Pool {
 			pool[idVirtualContainerOpen] = func() packet.Packet { return &virtualContainerOpen{} }
 		}
 	}
+	if p.ID() == 2269 && !listener {
+		pool[packet.IDResourcePacksInfo] = func() packet.Packet { return &resourcePacksInfo2269{} }
+	}
 	if p.ID() >= 2269 {
 		delete(pool, packet.IDMotionPredictionHints)
 	}
@@ -126,6 +129,8 @@ func (p Protocol) ConvertToLatest(pk packet.Packet, conn *minecraft.Conn) []pack
 		return []packet.Packet{&pk.CommandBlockUpdate}
 	case *structureBlockUpdate:
 		return []packet.Packet{&pk.StructureBlockUpdate.StructureBlockUpdate}
+	case *resourcePacksInfo2269:
+		return []packet.Packet{&pk.ResourcePacksInfo}
 	case *resourcePackStack:
 		return []packet.Packet{&pk.ResourcePackStack}
 	case *text2250:
@@ -185,9 +190,13 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 		}
 	}
 	switch pk := out[0].(type) {
+	case *packet.ResourcePacksInfo:
+		if p.ID() == 2269 {
+			return []packet.Packet{&resourcePacksInfo2269{ResourcePacksInfo: *pk}}
+		}
 	case *packet.StartGame:
 		pk.BaseGameVersion, pk.GameVersion = p.Ver(), p.Ver()
-		return []packet.Packet{&startGame{StartGame: *pk, withGlobalChat: p.ID() >= 2269}}
+		return []packet.Packet{&startGame{StartGame: *pk, withGlobalChat: p.ID() >= 2272}}
 	case *packet.ResourcePackStack:
 		stack := *pk
 		stack.BaseGameVersion = p.Ver()

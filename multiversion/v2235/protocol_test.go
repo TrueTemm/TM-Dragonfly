@@ -296,28 +296,46 @@ func TestPreview2269AudioFadeOut(t *testing.T) {
 	}
 }
 
-func TestPreview2269GlobalChatSlot(t *testing.T) {
+func TestPreview2269HasNoGlobalChatSlot(t *testing.T) {
 	p := Protocol{Version: 2269}
 	source := &packet.StartGame{ServerJoinInformation: protocol.Option(protocol.ServerJoinInformation{}), ServerID: "preview"}
 	out := p.ConvertFromLatest(source, nil)[0].(*startGame)
 	out.managedChat, out.globalChat = protocol.Option(true), true
-	before, after := new(bytes.Buffer), new(bytes.Buffer)
-	(&startGame{StartGame: out.StartGame, managedChat: out.managedChat}).Marshal(p.NewWriter(before, 0))
-	out.Marshal(p.NewWriter(after, 0))
+	buf := new(bytes.Buffer)
+	out.Marshal(p.NewWriter(buf, 0))
 	tail := []byte{1, 1, 7, 'p', 'r', 'e', 'v', 'i', 'e', 'w', 0, 0, 0}
-	if !bytes.HasSuffix(before.Bytes(), tail) {
-		t.Fatalf("unexpected join information: %x", before.Bytes())
-	}
-	offset := before.Len() - len(tail) + 2
-	want := append(append([]byte(nil), before.Bytes()[:offset]...), 1)
-	want = append(want, before.Bytes()[offset:]...)
-	if !bytes.Equal(after.Bytes(), want) {
-		t.Fatalf("global chat join information = %x, want %x", after.Bytes(), want)
+	if !bytes.HasSuffix(buf.Bytes(), tail) {
+		t.Fatalf("join information = %x", buf.Bytes())
 	}
 	in := p.Packets(false)[packet.IDStartGame]().(*startGame)
-	in.Marshal(p.NewReader(after, 0, true))
-	if enabled, present := in.managedChat.Value(); after.Len() != 0 || !present || !enabled || !in.globalChat || in.ServerID != source.ServerID {
-		t.Fatalf("global chat decoded as %#v with %d bytes left", in, after.Len())
+	in.Marshal(p.NewReader(buf, 0, true))
+	if buf.Len() != 0 || in.globalChat || in.ServerID != source.ServerID {
+		t.Fatalf("decoded join information = %#v", in)
+	}
+}
+
+func TestPreview2269ResourcePackPremiumFlag(t *testing.T) {
+	p := Protocol{Version: 2269}
+	source := &packet.ResourcePacksInfo{TexturePacks: []protocol.TexturePackInfo{{Version: "1", DownloadURL: "url"}, {Version: "2", DownloadURL: "cdn"}}}
+	out := p.ConvertFromLatest(source, nil)[0]
+	buf := new(bytes.Buffer)
+	out.Marshal(p.NewWriter(buf, 0))
+	want := append(make([]byte, 20), 0, 2)
+	for _, pack := range source.TexturePacks {
+		want = append(want, make([]byte, 16)...)
+		want = append(want, 1, pack.Version[0])
+		want = append(want, make([]byte, 15)...)
+		want = append(want, 3)
+		want = append(want, pack.DownloadURL...)
+	}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("resource packs = %x, want %x", buf.Bytes(), want)
+	}
+	in := p.Packets(false)[packet.IDResourcePacksInfo]()
+	in.Marshal(p.NewReader(buf, 0, true))
+	got := p.ConvertToLatest(in, nil)[0].(*packet.ResourcePacksInfo)
+	if buf.Len() != 0 || len(got.TexturePacks) != 2 || got.TexturePacks[1] != source.TexturePacks[1] {
+		t.Fatalf("decoded resource packs = %#v", got)
 	}
 }
 
