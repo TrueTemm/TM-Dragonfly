@@ -320,3 +320,17 @@ func TestPreview2269GlobalChatSlot(t *testing.T) {
 		t.Fatalf("global chat decoded as %#v with %d bytes left", in, after.Len())
 	}
 }
+
+func TestStable2670NetworkSettings(t *testing.T) {
+	p := Protocol{Version: 2259}
+	if p.ID() != 2259 || p.Ver() != "1.26.70" {
+		t.Fatalf("stable protocol = %d %s", p.ID(), p.Ver())
+	}
+	source := &packet.NetworkSettings{CompressionThreshold: 256, CompressionAlgorithm: 1}
+	buf := new(bytes.Buffer)
+	p.ConvertFromLatest(source, nil)[0].Marshal(p.NewWriter(buf, 0))
+	want := []byte{0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("network settings = %x, want %x", buf.Bytes(), want)
+	}
+}

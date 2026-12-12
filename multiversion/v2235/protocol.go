@@ -51,7 +51,7 @@ func (p Protocol) Ver() string {
 	case 2250:
 		return "1.26.70.23"
 	case 2259:
-		return "1.26.70.26"
+		return "1.26.70"
 	case 2269:
 		return "1.27.0.20"
 	default:

@@ -99,7 +99,7 @@ func (uc UserConfig) acceptedProtocols() []minecraft.Protocol {
 		v818.Protocol{}, v819.Protocol{}, v827.Protocol{}, v844.Protocol{}, v859.Protocol{},
 		v859.Protocol{Patch124: true}, v898.Protocol{}, v924.Protocol{}, v944.Protocol{},
 		v975.Protocol{}, v1001.Protocol{}, v2168.Protocol{}, v2169.Protocol{},
-		v2193.Protocol{}, native.Protocol{},
+		v2193.Protocol{}, native.Protocol{}, v2235.Protocol{Version: 2259},
 	}
 	if uc.Network.EnablePreviews {
 		stable = append(stable,
@@ -110,7 +110,7 @@ func (uc UserConfig) acceptedProtocols() []minecraft.Protocol {
 			v2216.Protocol{Version: 2208}, v2216.Protocol{Version: 2211}, v2216.Protocol{},
 			native.Preview2223{}, v2235.Protocol{}, v2235.Protocol{Version: 2238},
 			v2235.Protocol{Version: 2239}, v2235.Protocol{Version: 2250},
-			v2235.Protocol{Version: 2259}, v2235.Protocol{Version: 2269},
+			v2235.Protocol{Version: 2269},
 		)
 	}
 	return stable

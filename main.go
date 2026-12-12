@@ -38,7 +38,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
 
-const bedrockRange = "1.20.0 … 1.26.66"
+const bedrockRange = "1.20.0 … 1.26.70"
 
 func main() {
 	level := slog.LevelInfo
