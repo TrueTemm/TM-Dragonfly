@@ -20,6 +20,10 @@ TM-Dragonfly Project
 package server
 
 import (
+	"strconv"
+	"strings"
+
+	"github.com/df-mc/dragonfly/multiversion/v2235"
 	"github.com/sandertv/gophertunnel/minecraft"
 )
 
@@ -34,4 +38,28 @@ func (p statusProvider) ServerStatus(playerCount, maxPlayers int) minecraft.Serv
 		PlayerCount:   playerCount,
 		MaxPlayers:    maxPlayers,
 	}
+}
+
+var advertisedProtocol = v2235.Protocol{Version: 2259}
+
+type statusNetwork struct{ minecraft.Network }
+
+func (n statusNetwork) Listen(address string) (minecraft.NetworkListener, error) {
+	listener, err := n.Network.Listen(address)
+	if err != nil {
+		return nil, err
+	}
+	return statusNetworkListener{NetworkListener: listener}, nil
+}
+
+type statusNetworkListener struct{ minecraft.NetworkListener }
+
+func (l statusNetworkListener) PongData(data []byte) {
+	fields := strings.SplitN(string(data), ";", 5)
+	if len(fields) == 5 && fields[0] == "MCPE" {
+		fields[2] = strconv.FormatInt(int64(advertisedProtocol.ID()), 10)
+		fields[3] = advertisedProtocol.Ver()
+		data = []byte(strings.Join(fields, ";"))
+	}
+	l.NetworkListener.PongData(data)
 }

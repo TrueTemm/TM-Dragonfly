@@ -124,7 +124,7 @@ func (uc UserConfig) sharedRakNetListener(conf Config, shared *sharedGameUDP) (L
 	}
 	cfg := uc.minecraftListenConfig(conf)
 	cfg.ErrorLog = conf.Log.With("net origin", "gophertunnel", "transport", "raknet")
-	l, err := cfg.ListenNetwork(legacyRakNet{Network: sharedRakNetNetwork{conn: mux.raknet}}, uc.Network.Address)
+	l, err := cfg.ListenNetwork(statusNetwork{Network: legacyRakNet{Network: sharedRakNetNetwork{conn: mux.raknet}}}, uc.Network.Address)
 	if err != nil {
 		_ = mux.raknet.Close()
 		_ = mux.ice.Close()
@@ -137,7 +137,7 @@ func (uc UserConfig) sharedRakNetListener(conf Config, shared *sharedGameUDP) (L
 func (uc UserConfig) transportListener(conf Config, transport string) (Listener, error) {
 	cfg := uc.minecraftListenConfig(conf)
 	cfg.ErrorLog = conf.Log.With("net origin", "gophertunnel", "transport", transport)
-	l, err := cfg.ListenNetwork(legacyRakNet{Network: rakNetNetwork(cfg.ErrorLog)}, uc.Network.Address)
+	l, err := cfg.ListenNetwork(statusNetwork{Network: legacyRakNet{Network: rakNetNetwork(cfg.ErrorLog)}}, uc.Network.Address)
 	if err != nil {
 		return nil, fmt.Errorf("create minecraft listener: %w", err)
 	}

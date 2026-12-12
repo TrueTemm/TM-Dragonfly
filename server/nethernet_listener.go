@@ -98,7 +98,7 @@ func (uc UserConfig) netherNetListenerWithUDP(conf Config, shared *sharedGameUDP
 
 	cfg := uc.minecraftListenConfig(conf)
 	cfg.ErrorLog = conf.Log.With("net origin", "gophertunnel", "transport", "nethernet")
-	minecraftListener, err := cfg.ListenNetwork(transport, handler.NetworkID())
+	minecraftListener, err := cfg.ListenNetwork(statusNetwork{Network: transport}, handler.NetworkID())
 	if err != nil {
 		_ = udp.Close()
 		logNetherNetListenFailure(conf.Log, uc.Network.Address, iceAddress, err)
