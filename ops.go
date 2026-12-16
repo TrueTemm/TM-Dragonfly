@@ -21,6 +21,8 @@ package main
 
 import (
 	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -85,8 +87,31 @@ func (o *ops) remove(name string) error {
 
 func (o *ops) save() error {
 	var b strings.Builder
-	for _, n := range o.set {
-		b.WriteString("- " + n + "\n")
+	names := make([]string, 0, len(o.set))
+	for _, name := range o.set {
+		names = append(names, name)
 	}
-	return os.WriteFile(o.path, []byte(b.String()), 0o644)
+	sort.Strings(names)
+	for _, name := range names {
+		b.WriteString("- " + name + "\n")
+	}
+	file, err := os.CreateTemp(filepath.Dir(o.path), ".ops-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	defer file.Close()
+	if err := file.Chmod(0o644); err != nil {
+		return err
+	}
+	if _, err := file.WriteString(b.String()); err != nil {
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	return os.Rename(file.Name(), o.path)
 }

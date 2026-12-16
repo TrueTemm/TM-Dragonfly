@@ -51,3 +51,26 @@ func TestOperatorSaveFailureKeepsPermissions(t *testing.T) {
 		t.Fatal("revoked operator was restored")
 	}
 }
+
+func TestOperatorRenameFailurePreservesDestination(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "ops.yml")
+	if err := os.Mkdir(path, 0755); err != nil {
+		t.Fatal(err)
+	}
+	sentinel := filepath.Join(path, "keep")
+	if err := os.WriteFile(sentinel, []byte("keep"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	o := loadOps(path)
+	if err := o.add("Alex"); err == nil || o.is("Alex") {
+		t.Fatal("failed rename granted operator")
+	}
+	if data, err := os.ReadFile(sentinel); err != nil || string(data) != "keep" {
+		t.Fatalf("destination changed: %q, %v", data, err)
+	}
+	files, err := os.ReadDir(root)
+	if err != nil || len(files) != 1 {
+		t.Fatalf("temporary file left behind: %v, %v", files, err)
+	}
+}
