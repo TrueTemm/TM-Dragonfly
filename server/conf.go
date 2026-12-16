@@ -259,6 +259,14 @@ type UserConfig struct {
 }
 
 func (uc UserConfig) Config(log *slog.Logger) (Config, error) {
+	if _, ok := difficultyByName(uc.World.Difficulty); !ok {
+		return Config{}, fmt.Errorf("config: unknown Difficulty %q (peaceful, easy, normal or hard)", uc.World.Difficulty)
+	}
+	switch uc.World.Generator {
+	case "", "flat", "current", "loaded":
+	default:
+		return Config{}, fmt.Errorf("config: unknown Generator %q (flat or current)", uc.World.Generator)
+	}
 	var err error
 	conf := Config{
 		Log:                     log,
