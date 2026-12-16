@@ -163,21 +163,32 @@ type opCmd struct {
 func (c opCmd) Allow(src cmd.Source) bool { return opOnly(c.o, src) }
 
 func (c opCmd) Run(_ cmd.Source, out *cmd.Output, tx *world.Tx) {
-	display := grantOp(c.srv, c.o, tx, c.Target)
+	display, err := grantOp(c.srv, c.o, tx, c.Target)
+	if err != nil {
+		out.Errorf("save operators: %v", err)
+		return
+	}
 	out.Printf("%s is now an operator", display)
 }
 
-func grantOp(srv *server.Server, o *ops, tx *world.Tx, name string) string {
+func grantOp(srv *server.Server, o *ops, tx *world.Tx, name string) (string, error) {
 	display := name
 	for p := range srv.Players(tx) {
 		if strings.EqualFold(p.Name(), name) {
 			display = p.Name() // real nick, right case
-			p.Message("§aYou have been granted operator rights.")
 			break
 		}
 	}
-	o.add(display)
-	return display
+	if err := o.add(display); err != nil {
+		return "", err
+	}
+	for p := range srv.Players(tx) {
+		if strings.EqualFold(p.Name(), display) {
+			p.Message("\u00a7aYou have been granted operator rights")
+			break
+		}
+	}
+	return display, nil
 }
 
 type deopCmd struct {
@@ -188,7 +199,10 @@ type deopCmd struct {
 func (c deopCmd) Allow(src cmd.Source) bool { return opOnly(c.o, src) }
 
 func (c deopCmd) Run(_ cmd.Source, out *cmd.Output, _ *world.Tx) {
-	c.o.remove(c.Target)
+	if err := c.o.remove(c.Target); err != nil {
+		out.Errorf("save operators: %v", err)
+		return
+	}
 	out.Printf("%s is no longer an operator", c.Target)
 }
 

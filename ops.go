@@ -51,24 +51,42 @@ func (o *ops) is(name string) bool {
 	return ok
 }
 
-func (o *ops) add(name string) {
+func (o *ops) add(name string) error {
 	o.mu.Lock()
-	o.set[strings.ToLower(name)] = name
-	o.save()
-	o.mu.Unlock()
+	defer o.mu.Unlock()
+	key := strings.ToLower(name)
+	previous, existed := o.set[key]
+	o.set[key] = name
+	if err := o.save(); err != nil {
+		if existed {
+			o.set[key] = previous
+		} else {
+			delete(o.set, key)
+		}
+		return err
+	}
+	return nil
 }
 
-func (o *ops) remove(name string) {
+func (o *ops) remove(name string) error {
 	o.mu.Lock()
-	delete(o.set, strings.ToLower(name))
-	o.save()
-	o.mu.Unlock()
+	defer o.mu.Unlock()
+	key := strings.ToLower(name)
+	previous, existed := o.set[key]
+	delete(o.set, key)
+	if err := o.save(); err != nil {
+		if existed {
+			o.set[key] = previous
+		}
+		return err
+	}
+	return nil
 }
 
-func (o *ops) save() {
+func (o *ops) save() error {
 	var b strings.Builder
 	for _, n := range o.set {
 		b.WriteString("- " + n + "\n")
 	}
-	_ = os.WriteFile(o.path, []byte(b.String()), 0o644)
+	return os.WriteFile(o.path, []byte(b.String()), 0o644)
 }

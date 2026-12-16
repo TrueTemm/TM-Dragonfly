@@ -115,12 +115,19 @@ func startConsoleReader(log *slog.Logger, srv *server.Server, operators *ops, st
 				setTime(srv, strings.TrimSpace(line[len("time "):]))
 			case strings.HasPrefix(line, "op "):
 				if nick := strings.TrimSpace(line[3:]); nick != "" {
-					display := grantOp(srv, operators, nil, nick) // full nick + notify in-game
+					display, err := grantOp(srv, operators, nil, nick)
+					if err != nil {
+						log.Error("save operators", "error", err)
+						continue
+					}
 					fmt.Println(display, "is now an operator")
 				}
 			case strings.HasPrefix(line, "deop "):
 				if nick := strings.TrimSpace(line[5:]); nick != "" {
-					operators.remove(nick)
+					if err := operators.remove(nick); err != nil {
+						log.Error("save operators", "error", err)
+						continue
+					}
 					fmt.Println(nick, "is no longer an operator")
 				}
 			case line == "stop":
