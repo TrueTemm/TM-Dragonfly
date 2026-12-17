@@ -1061,6 +1061,7 @@ func (w *World) close() {
 	w.closeAcceptingEntityTasks.Store(true)
 	w.scheduleMu.Unlock()
 	<-w.exec(func(tx *Tx) {
+		w.removeDepartedLoaders(tx)
 
 		w.Handler().HandleClose(tx)
 		tx.runDeferred()
@@ -1132,13 +1133,16 @@ func (w *World) removeViewer(tx *Tx, pos ChunkPos, loader *Loader) {
 	if !ok {
 		return
 	}
-	if i := slices.Index(c.loaders, loader); i != -1 {
-		c.viewers = slices.Delete(c.viewers, i, i+1)
-		c.loaders = slices.Delete(c.loaders, i, i+1)
+	i := slices.Index(c.loaders, loader)
+	if i == -1 {
+		return
 	}
+	viewer := c.viewers[i]
+	c.viewers = slices.Delete(c.viewers, i, i+1)
+	c.loaders = slices.Delete(c.loaders, i, i+1)
 
 	for _, entity := range c.Entities {
-		loader.viewer.HideEntity(entity.mustEntity(tx))
+		viewer.HideEntity(entity.mustEntity(tx))
 	}
 }
 
@@ -1388,4 +1392,20 @@ func (w *World) columnFrom(c *chunk.Column, _ ChunkPos) *Column {
 	}
 	w.scheduledUpdates.add(scheduled)
 	return col
+}
+
+func (w *World) removeLoader(tx *Tx, loader *Loader) {
+	for pos := range w.chunks {
+		w.removeViewer(tx, pos, loader)
+	}
+}
+
+func (w *World) removeDepartedLoaders(tx *Tx) {
+	for pos, c := range w.chunks {
+		for _, l := range slices.Clone(c.loaders) {
+			if l.World() != w {
+				w.removeViewer(tx, pos, l)
+			}
+		}
+	}
 }

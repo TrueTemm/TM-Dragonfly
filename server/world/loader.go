@@ -20,7 +20,6 @@ TM-Dragonfly Project
 package world
 
 import (
-	"maps"
 	"math"
 	"sync"
 
@@ -55,21 +54,25 @@ func (l *Loader) World() *World {
 
 func (l *Loader) ChangeWorld(tx *Tx, new *World) {
 	l.mu.Lock()
-	defer l.mu.Unlock()
+	old, left := l.w, l.loaded
+	l.loaded = make(map[ChunkPos]*Column)
+	clear(l.pending)
+	old.viewerMu.Lock()
+	delete(old.viewers, l)
+	old.viewerMu.Unlock()
+	l.world(new)
+	l.mu.Unlock() // hiding entities may lock the loader
 
-	loaded := maps.Clone(l.loaded)
-	l.w.exec(func(tx *Tx) {
-		for pos := range loaded {
-			tx.World().removeViewer(tx, pos, l)
+	new.removeLoader(tx, l)
+
+	old.Do(func(tx *Tx) {
+		if l.World() == old {
+			return
+		}
+		for pos := range left {
+			old.removeViewer(tx, pos, l)
 		}
 	})
-	clear(l.loaded)
-	clear(l.pending)
-	l.w.viewerMu.Lock()
-	delete(l.w.viewers, l)
-	l.w.viewerMu.Unlock()
-
-	l.world(new)
 }
 
 func (l *Loader) ChangeRadius(tx *Tx, new int) {
