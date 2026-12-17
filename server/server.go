@@ -40,6 +40,7 @@ import (
 	"github.com/df-mc/dragonfly/server/internal/sliceutil"
 	_ "github.com/df-mc/dragonfly/server/item"
 	"github.com/df-mc/dragonfly/server/player"
+	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/player/skin"
 	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
@@ -55,7 +56,8 @@ import (
 )
 
 type Server struct {
-	conf Config
+	conf     Config
+	sessions *session.List
 
 	once    sync.Once
 	started atomic.Pointer[time.Time]
@@ -540,6 +542,8 @@ func (srv *Server) createPlayer(id uuid.UUID, conn session.Conn, conf player.Con
 		EmoteChatMuted: srv.conf.MuteEmoteChat,
 		JoinMessage:    srv.conf.JoinMessage,
 		QuitMessage:    srv.conf.QuitMessage,
+		Chat:           srv.conf.Chat,
+		List:           srv.sessions,
 		HandleStop:     srv.handleSessionClose,
 		BlockRegistry:  w.BlockRegistry(),
 	}.New(conn)
@@ -626,3 +630,5 @@ var (
 func init() {
 	_ = nbt.Unmarshal(vanillaItemsData, &vanillaItems)
 }
+
+func (srv *Server) Chat() *chat.Chat { return srv.conf.Chat }

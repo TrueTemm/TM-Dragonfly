@@ -164,7 +164,7 @@ type Conn interface {
 	StartGameContext(ctx context.Context, data minecraft.GameData) error
 }
 
-var Nop = &Session{conf: Config{Log: slog.New(slog.DiscardHandler)}}
+var Nop = &Session{conf: Config{Log: slog.New(slog.DiscardHandler), List: defaultSessions, Chat: chat.Global}}
 
 const selfEntityRuntimeID = 1
 
@@ -179,6 +179,9 @@ type Config struct {
 
 	JoinMessage, QuitMessage chat.Translation
 
+	Chat *chat.Chat
+	List *List
+
 	HandleStop func(*world.Tx, Controllable)
 
 	BlockRegistry world.BlockRegistry
@@ -192,6 +195,12 @@ func (conf Config) New(conn Conn) *Session {
 	}
 	if conf.Log == nil {
 		conf.Log = slog.Default()
+	}
+	if conf.Chat == nil {
+		conf.Chat = chat.Global
+	}
+	if conf.List == nil {
+		conf.List = defaultSessions
 	}
 	conf.Log = conf.Log.With("name", conn.IdentityData().DisplayName, "uuid", conn.IdentityData().Identity, "raddr", conn.RemoteAddr().String())
 
@@ -282,7 +291,7 @@ func (s *Session) SetHandle(handle *world.EntityHandle, skin skin.Skin) {
 	s.entities[selfEntityRuntimeID] = handle
 
 	s.joinSkin = skin
-	sessions.Add(s)
+	s.list().add(s)
 }
 
 func (s *Session) Spawn(c Controllable, tx *world.Tx) {
@@ -311,9 +320,9 @@ func (s *Session) Spawn(c Controllable, tx *world.Tx) {
 	s.sendInv(s.offHand, protocol.WindowIDOffHand)
 	s.sendInv(s.armour.Inventory(), protocol.WindowIDArmour)
 
-	chat.Global.Subscribe(c)
+	s.Chat().Subscribe(c)
 	if !s.conf.JoinMessage.Zero() {
-		chat.Global.Writet(s.conf.JoinMessage, s.conn.IdentityData().DisplayName)
+		s.Chat().Writet(s.conf.JoinMessage, s.conn.IdentityData().DisplayName)
 	}
 
 	s.startTicking(c)
@@ -346,16 +355,16 @@ func (s *Session) close(tx *world.Tx, c Controllable) {
 	}
 
 	if !s.conf.QuitMessage.Zero() {
-		chat.Global.Writet(s.conf.QuitMessage, s.conn.IdentityData().DisplayName)
+		s.Chat().Writet(s.conf.QuitMessage, s.conn.IdentityData().DisplayName)
 	}
-	chat.Global.Unsubscribe(c)
+	s.Chat().Unsubscribe(c)
 
 	if tx != nil {
 		tx.RemoveEntity(c)
 		_ = s.ent.Close()
 	}
 
-	sessions.Remove(s, c)
+	s.list().remove(s, c)
 	s.entityMutex.Lock()
 	clear(s.entityRuntimeIDs)
 	clear(s.entities)
@@ -634,4 +643,18 @@ func (s *Session) sendAvailableEntities(w *world.World) {
 		panic("should never happen")
 	}
 	s.writePacket(&packet.AvailableActorIdentifiers{SerialisedEntityIdentifiers: serialisedEntityData})
+}
+
+func (s *Session) Chat() *chat.Chat {
+	if s.conf.Chat == nil {
+		return chat.Global
+	}
+	return s.conf.Chat
+}
+
+func (s *Session) list() *List {
+	if s.conf.List == nil {
+		return defaultSessions
+	}
+	return s.conf.List
 }

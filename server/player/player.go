@@ -333,7 +333,7 @@ func (p *Player) Chat(msg ...any) {
 	if p.Handler().HandleChat(ctx, &message); ctx.Cancelled() {
 		return
 	}
-	_, _ = fmt.Fprintf(chat.Global, "<%v> %v\n", p.Name(), message)
+	_, _ = fmt.Fprintf(p.session().Chat(), "<%v> %v\n", p.Name(), message)
 }
 
 func (p *Player) ExecuteCommand(commandLine string) {

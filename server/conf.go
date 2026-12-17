@@ -38,6 +38,7 @@ import (
 	"github.com/df-mc/dragonfly/server/player"
 	"github.com/df-mc/dragonfly/server/player/chat"
 	"github.com/df-mc/dragonfly/server/player/playerdb"
+	"github.com/df-mc/dragonfly/server/session"
 	"github.com/df-mc/dragonfly/server/world"
 	"github.com/df-mc/dragonfly/server/world/biome"
 	"github.com/df-mc/dragonfly/server/world/generator"
@@ -80,6 +81,8 @@ type Config struct {
 	SpawnProtection int
 
 	JoinMessage, QuitMessage, ShutdownMessage chat.Translation
+
+	Chat *chat.Chat
 
 	StatusProvider minecraft.ServerStatusProvider
 
@@ -144,6 +147,9 @@ func (conf Config) New() *Server {
 	if conf.ShutdownMessage.Zero() {
 		conf.ShutdownMessage = chat.MessageServerDisconnect
 	}
+	if conf.Chat == nil {
+		conf.Chat = chat.Global
+	}
 	if len(conf.Entities.Types()) == 0 {
 		conf.Entities = entity.DefaultRegistry
 	}
@@ -167,6 +173,7 @@ func (conf Config) New() *Server {
 
 	srv := &Server{
 		conf:     conf,
+		sessions: session.NewList(),
 		incoming: make(chan incoming),
 		p:        make(map[uuid.UUID]*onlinePlayer),
 		world:    &world.World{},
