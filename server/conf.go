@@ -27,6 +27,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	_ "unsafe"
 
@@ -179,8 +180,7 @@ func (conf Config) New() *Server {
 		srv.listeners = append(srv.listeners, l)
 	}
 
-	creative_registerCreativeItems()
-	recipe_registerVanilla()
+	registerVanillaCatalogs()
 
 	srv.world = srv.newWorld(conf.WorldProvider, MainWorldName, conf.Generator(world.Overworld), false)
 	srv.wm.worlds = map[string]*world.World{MainWorldName: srv.world}
@@ -478,3 +478,8 @@ func creative_registerCreativeItems()
 
 //go:linkname recipe_registerVanilla github.com/df-mc/dragonfly/server/item/recipe.registerVanilla
 func recipe_registerVanilla()
+
+var registerVanillaCatalogs = sync.OnceFunc(func() {
+	creative_registerCreativeItems()
+	recipe_registerVanilla()
+})
