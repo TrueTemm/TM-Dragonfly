@@ -56,6 +56,11 @@ func main() {
 
 	log.Info(cBold+cLime+"TM-Dragonfly"+cReset+" starting…", "build", buildStamp())
 	chat.Global.Subscribe(chat.StdoutSubscriber{})
+	operators, err := loadOps("ops.yml")
+	if err != nil {
+		log.Error("read operators", "error", err)
+		os.Exit(1)
+	}
 	uc, conf, err := readConfig(log)
 	if err != nil {
 		panic(err)
@@ -71,7 +76,6 @@ func main() {
 
 	srv := conf.New()
 	srv.CloseOnProgramEnd()
-	operators := loadOps("ops.yml")
 	registerCommands(srv, operators)
 	startConsoleReader(log, srv, operators, time.Now())
 

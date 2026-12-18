@@ -33,9 +33,12 @@ type ops struct {
 	set  map[string]string // lower -> display nick
 }
 
-func loadOps(path string) *ops {
+func loadOps(path string) (*ops, error) {
 	o := &ops{path: path, set: map[string]string{}}
-	data, _ := os.ReadFile(path)
+	data, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
 	for _, l := range strings.Split(string(data), "\n") {
 		l = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(l), "-"))
 		if l == "" || strings.HasPrefix(l, "#") || strings.HasSuffix(l, ":") {
@@ -43,7 +46,7 @@ func loadOps(path string) *ops {
 		}
 		o.set[strings.ToLower(l)] = l
 	}
-	return o
+	return o, nil
 }
 
 func (o *ops) is(name string) bool {

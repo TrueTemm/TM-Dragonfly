@@ -28,7 +28,10 @@ import (
 func TestOperatorSaveFailureKeepsPermissions(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "ops.yml")
-	o := loadOps(path)
+	o, err := loadOps(path)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := o.add("Alex"); err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +50,11 @@ func TestOperatorSaveFailureKeepsPermissions(t *testing.T) {
 	if err := o.remove("alex"); err != nil {
 		t.Fatal(err)
 	}
-	if loadOps(path).is("Alex") {
+	restored, err := loadOps(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restored.is("Alex") {
 		t.Fatal("revoked operator was restored")
 	}
 }
@@ -62,7 +69,7 @@ func TestOperatorRenameFailurePreservesDestination(t *testing.T) {
 	if err := os.WriteFile(sentinel, []byte("keep"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	o := loadOps(path)
+	o := &ops{path: path, set: map[string]string{}}
 	if err := o.add("Alex"); err == nil || o.is("Alex") {
 		t.Fatal("failed rename granted operator")
 	}
@@ -72,5 +79,24 @@ func TestOperatorRenameFailurePreservesDestination(t *testing.T) {
 	files, err := os.ReadDir(root)
 	if err != nil || len(files) != 1 {
 		t.Fatalf("temporary file left behind: %v, %v", files, err)
+	}
+}
+
+func TestOperatorReadErrorsAreReported(t *testing.T) {
+	root := t.TempDir()
+	if _, err := loadOps(root); err == nil {
+		t.Fatal("directory accepted as operator file")
+	}
+	o, err := loadOps(filepath.Join(root, "missing.yml"))
+	if err != nil || len(o.set) != 0 {
+		t.Fatalf("missing operator file = %v, %v", o, err)
+	}
+	path := filepath.Join(root, "ops.yml")
+	if err := os.WriteFile(path, []byte("- Alex\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	o, err = loadOps(path)
+	if err != nil || !o.is("alex") {
+		t.Fatalf("saved operator was not loaded: %v", err)
 	}
 }
