@@ -20,6 +20,7 @@ TM-Dragonfly Project
 package server
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -265,7 +266,7 @@ type UserConfig struct {
 	}
 }
 
-func (uc UserConfig) Config(log *slog.Logger) (Config, error) {
+func (uc UserConfig) Config(log *slog.Logger) (conf Config, err error) {
 	if _, ok := difficultyByName(uc.World.Difficulty); !ok {
 		return Config{}, fmt.Errorf("config: unknown Difficulty %q (peaceful, easy, normal or hard)", uc.World.Difficulty)
 	}
@@ -274,8 +275,7 @@ func (uc UserConfig) Config(log *slog.Logger) (Config, error) {
 	default:
 		return Config{}, fmt.Errorf("config: unknown Generator %q (flat or current)", uc.World.Generator)
 	}
-	var err error
-	conf := Config{
+	conf = Config{
 		Log:                     log,
 		Name:                    uc.Server.Name,
 		ResourcesRequired:       uc.Resources.Required,
@@ -312,10 +312,17 @@ func (uc UserConfig) Config(log *slog.Logger) (Config, error) {
 		conf.JoinMessage, conf.QuitMessage = chat.MessageJoin, chat.MessageQuit
 	}
 	if uc.World.SaveData {
-		conf.WorldProvider, err = mcdb.Config{Log: log}.Open(uc.World.Folder)
-		if err != nil {
-			return conf, fmt.Errorf("create world provider: %w", err)
+		provider, openErr := (mcdb.Config{Log: log}).Open(uc.World.Folder)
+		if openErr != nil {
+			return conf, fmt.Errorf("create world provider: %w", openErr)
 		}
+		conf.WorldProvider = provider
+		defer func() {
+			if err != nil {
+				err = errors.Join(err, provider.Close())
+				conf.WorldProvider = nil
+			}
+		}()
 	}
 	conf.Resources, err = loadResources(uc.Resources.Folder, uc.Resources.EncryptPacks)
 	if err != nil {

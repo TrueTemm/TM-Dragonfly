@@ -20,6 +20,7 @@ TM-Dragonfly Project
 package server
 
 import (
+	"github.com/df-mc/dragonfly/server/world/mcdb"
 	"io"
 	"log/slog"
 	"os"
@@ -61,5 +62,45 @@ func TestWorldConfigKeepsExistingGeneratorNames(t *testing.T) {
 		if err != nil || conf.Generator == nil || conf.Difficulty == nil {
 			t.Fatalf("generator %q returned %v", generator, err)
 		}
+	}
+}
+
+func TestConfigFailureReleasesWorldDatabase(t *testing.T) {
+	for _, stage := range []string{"resources", "players"} {
+		t.Run(stage, func(t *testing.T) {
+			root := t.TempDir()
+			uc := DefaultConfig()
+			uc.World.WorldsFolder = filepath.Join(root, "worlds")
+			uc.World.Folder = filepath.Join(uc.World.WorldsFolder, "world")
+			uc.Resources.Folder = filepath.Join(root, "resources")
+			if err := os.Mkdir(uc.Resources.Folder, 0755); err != nil {
+				t.Fatal(err)
+			}
+			uc.Resources.EncryptPacks = false
+			uc.Players.Folder = filepath.Join(root, "players")
+			blocked := filepath.Join(root, "blocked")
+			if err := os.WriteFile(blocked, []byte("not a directory"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if stage == "resources" {
+				uc.Resources.Folder = blocked
+			} else {
+				uc.Players.Folder = blocked
+			}
+			conf, err := uc.Config(slog.New(slog.NewTextHandler(io.Discard, nil)))
+			if err == nil || !strings.Contains(err.Error(), map[string]string{"resources": "load resources", "players": "create player provider"}[stage]) {
+				t.Fatalf("expected %s error, got %v", stage, err)
+			}
+			if conf.WorldProvider != nil {
+				t.Fatal("failed config retained a closed world provider")
+			}
+			db, err := mcdb.Open(uc.World.Folder)
+			if err != nil {
+				t.Fatalf("world database remains locked: %v", err)
+			}
+			if err := db.Close(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
