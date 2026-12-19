@@ -63,7 +63,8 @@ func main() {
 	}
 	uc, conf, err := readConfig(log)
 	if err != nil {
-		panic(err)
+		log.Error("read config", "error", err)
+		os.Exit(1)
 	}
 	if addr := uc.Debug.PprofAddress; addr != "" {
 		go func() {
