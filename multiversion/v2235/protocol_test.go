@@ -340,9 +340,9 @@ func TestPreview2269ResourcePackPremiumFlag(t *testing.T) {
 	}
 }
 
-func TestStable2670NetworkSettings(t *testing.T) {
+func TestStable2671NetworkSettings(t *testing.T) {
 	p := Protocol{Version: 2259}
-	if p.ID() != 2259 || p.Ver() != "1.26.70" {
+	if p.ID() != 2259 || p.Ver() != "1.26.71" {
 		t.Fatalf("stable protocol = %d %s", p.ID(), p.Ver())
 	}
 	source := &packet.NetworkSettings{CompressionThreshold: 256, CompressionAlgorithm: 1}

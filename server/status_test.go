@@ -39,7 +39,7 @@ func TestPongAdvertisesLatestStableProtocol(t *testing.T) {
 	source := []byte("MCPE;custom name;2225;1.26.60;3;20;17;Powered by TM-Dragonfly;Survival;1;19132;19132;0;0;")
 	original := bytes.Clone(source)
 	listener.PongData(source)
-	want := "MCPE;custom name;2259;1.26.70;3;20;17;Powered by TM-Dragonfly;Survival;1;19132;19132;0;0;"
+	want := "MCPE;custom name;2259;1.26.71;3;20;17;Powered by TM-Dragonfly;Survival;1;19132;19132;0;0;"
 	if string(recorder.data) != want {
 		t.Fatalf("pong = %q, want %q", recorder.data, want)
 	}
