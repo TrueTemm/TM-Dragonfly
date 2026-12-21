@@ -270,20 +270,29 @@ func (b Bed) SafeSpawn(pos cube.Pos, tx *world.Tx) (cube.Pos, bool) {
 
 	heelPos := headPos.Side(b.Facing.Opposite().Face())
 
-	for _, offset := range bedOffsets[b.Facing.Face()] {
-		offsetPos := heelPos.Add(offset)
+	standing := cube.Box(-0.3, 0, -0.3, 0.3, 1.8, 0.3)
 
-		if _, solidBlock := tx.Block(offsetPos).Model().(model.Solid); solidBlock {
-			if diffuser, ok := tx.Block(offsetPos).(LightDiffuser); !ok || diffuser.LightDiffusionLevel() != 0 {
-				continue
+candidates:
+	for _, offset := range bedOffsets[b.Facing.Face()] {
+		candidate := heelPos.Add(offset)
+		body := standing.Translate(candidate.Vec3Middle())
+		footing := body.ExtendTowards(cube.FaceDown, 1)
+		below := candidate.Side(cube.FaceDown)
+		supported := false
+		for _, pos := range [...]cube.Pos{below, candidate, candidate.Side(cube.FaceUp)} {
+			for _, local := range tx.Block(pos).Model().BBox(pos, tx) {
+				box := local.Translate(pos.Vec3())
+				if box.IntersectsWith(body) {
+					continue candidates
+				}
+				if pos == below && box.IntersectsWith(footing) {
+					supported = true
+				}
 			}
 		}
-
-		if _, emptyBlock := tx.Block(offsetPos.Side(cube.FaceDown)).Model().(model.Empty); emptyBlock {
-			continue
+		if supported {
+			return candidate, true
 		}
-
-		return heelPos.Add(offset), true
 	}
 	return cube.Pos{}, false
 }

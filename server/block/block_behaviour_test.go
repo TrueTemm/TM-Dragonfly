@@ -51,3 +51,59 @@ func TestTorchBreaksWithoutSupport(t *testing.T) {
 		t.Errorf("expected torch to break after removing its support, got %v", b)
 	}
 }
+
+func TestBedSafeSpawnChecksCollisionAndSupport(t *testing.T) {
+	foot := cube.Pos{0, 4, 0}
+	head := foot.Side(cube.FaceNorth)
+	first := foot.Side(cube.FaceWest)
+	second := first.Side(cube.FaceSouth)
+	for _, test := range []struct {
+		name                 string
+		feet, ceiling, floor world.Block
+		want                 cube.Pos
+	}{
+		{name: "clear", want: first},
+		{name: "low ceiling", ceiling: block.Stone{}, want: second},
+		{name: "glass in feet", feet: block.Glass{}, want: second},
+		{name: "top slab in ceiling", ceiling: block.Slab{Block: block.Stone{}, Top: true}, want: second},
+		{name: "ladder clear of hitbox", ceiling: block.Ladder{Facing: cube.North}, want: first},
+		{name: "fence protruding from floor", floor: block.WoodFence{Wood: block.OakWood()}, want: second},
+		{name: "lower slab as floor", floor: block.Slab{Block: block.Stone{}}, want: first},
+		{name: "missing floor", floor: block.Air{}, want: second},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			w := world.Config{Synchronous: true, Entities: entity.DefaultRegistry}.New()
+			defer w.Close()
+			type spawn struct {
+				pos cube.Pos
+				ok  bool
+			}
+			got, err := world.Call(context.Background(), w, func(tx *world.Tx) (spawn, error) {
+				for _, pos := range []cube.Pos{foot, head, first, second} {
+					tx.SetBlock(pos.Side(cube.FaceDown), block.Stone{}, nil)
+				}
+				bed := block.Bed{Facing: cube.North}
+				tx.SetBlock(foot, bed, nil)
+				bed.Head = true
+				tx.SetBlock(head, bed, nil)
+				if test.feet != nil {
+					tx.SetBlock(first, test.feet, nil)
+				}
+				if test.ceiling != nil {
+					tx.SetBlock(first.Side(cube.FaceUp), test.ceiling, nil)
+				}
+				if test.floor != nil {
+					tx.SetBlock(first.Side(cube.FaceDown), test.floor, nil)
+				}
+				pos, ok := bed.SafeSpawn(head, tx)
+				return spawn{pos, ok}, nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !got.ok || got.pos != test.want {
+				t.Fatalf("SafeSpawn = %v, %t; want %v, true", got.pos, got.ok, test.want)
+			}
+		})
+	}
+}
