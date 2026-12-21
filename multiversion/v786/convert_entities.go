@@ -20,6 +20,10 @@ TM-Dragonfly Project
 package v786
 
 import (
+	"maps"
+
+	"github.com/df-mc/dragonfly/multiversion/blockpalette"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
@@ -30,21 +34,33 @@ func fromLatestActorEvent(pk *packet.ActorEvent) *ActorEvent {
 	return &ActorEvent{EntityRuntimeID: pk.EntityRuntimeID, EventType: pk.EventType, EventData: pk.EventData}
 }
 
-func toLatestAddActor(pk *AddActor) *packet.AddActor {
+func toLatestAddActor(proto uint32, pk *AddActor) *packet.AddActor {
 	return &packet.AddActor{
 		EntityUniqueID: pk.EntityUniqueID, EntityRuntimeID: pk.EntityRuntimeID, EntityType: pk.EntityType,
 		Position: pk.Position, Velocity: pk.Velocity, Pitch: pk.Pitch, Yaw: pk.Yaw, HeadYaw: pk.HeadYaw,
-		BodyYaw: pk.BodyYaw, Attributes: pk.Attributes, EntityMetadata: pk.EntityMetadata,
+		BodyYaw: pk.BodyYaw, Attributes: pk.Attributes,
+		EntityMetadata:   remapFallingBlockVariant(proto, pk.EntityType, pk.EntityMetadata, blockpalette.RuntimeIDFor),
 		EntityProperties: pk.EntityProperties, EntityLinks: pk.EntityLinks,
 	}
 }
-func fromLatestAddActor(pk *packet.AddActor) *AddActor {
+func fromLatestAddActor(proto uint32, pk *packet.AddActor) *AddActor {
 	return &AddActor{
 		EntityUniqueID: pk.EntityUniqueID, EntityRuntimeID: pk.EntityRuntimeID, EntityType: pk.EntityType,
 		Position: pk.Position, Velocity: pk.Velocity, Pitch: pk.Pitch, Yaw: pk.Yaw, HeadYaw: pk.HeadYaw,
-		BodyYaw: pk.BodyYaw, Attributes: pk.Attributes, EntityMetadata: pk.EntityMetadata,
+		BodyYaw: pk.BodyYaw, Attributes: pk.Attributes,
+		EntityMetadata:   remapFallingBlockVariant(proto, pk.EntityType, pk.EntityMetadata, blockpalette.HashFor),
 		EntityProperties: pk.EntityProperties, EntityLinks: pk.EntityLinks,
 	}
+}
+
+func remapFallingBlockVariant(proto uint32, entityType string, meta protocol.EntityMetadata, remap func(uint32, uint32) uint32) protocol.EntityMetadata {
+	variant, ok := meta[protocol.EntityDataKeyVariant].(int32)
+	if entityType != "minecraft:falling_block" || !ok {
+		return meta
+	}
+	out := maps.Clone(meta)
+	out[protocol.EntityDataKeyVariant] = int32(remap(proto, uint32(variant)))
+	return out
 }
 
 func toLatestAddItemActor(pk *AddItemActor) *packet.AddItemActor {

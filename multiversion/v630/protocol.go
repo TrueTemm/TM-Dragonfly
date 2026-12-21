@@ -166,18 +166,6 @@ func (p Protocol) ConvertFromLatest(pk packet.Packet, conn *minecraft.Conn) []pa
 		return fromLatestSound(uint32(p.ID()), pk)
 	case *packet.LevelEvent:
 		return fromLatestEvent(uint32(p.ID()), pk)
-	case *packet.AddActor:
-		cp := *pk
-		if variant, ok := pk.EntityMetadata[protocol.EntityDataKeyVariant].(int32); ok && pk.EntityType == "minecraft:falling_block" {
-			cp.EntityMetadata = make(protocol.EntityMetadata, len(pk.EntityMetadata))
-			for key, value := range pk.EntityMetadata {
-				cp.EntityMetadata[key] = value
-			}
-			cp.EntityMetadata[protocol.EntityDataKeyVariant] = int32(blockpalette.HashFor(uint32(p.ID()), uint32(variant)))
-		}
-		out, _ := v686.FromLatestShared(uint32(p.ID()), &cp)
-		return out
-
 	case *packet.PlayerToggleCrafterSlotRequest, *packet.SetPlayerInventoryOptions:
 		if p.ID() < 630 {
 			return nil

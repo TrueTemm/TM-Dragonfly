@@ -33,7 +33,7 @@ func convertToLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok bo
 	case *ActorEvent:
 		return []packet.Packet{toLatestActorEvent(pk)}, true
 	case *AddActor:
-		return []packet.Packet{toLatestAddActor(pk)}, true
+		return []packet.Packet{toLatestAddActor(proto, pk)}, true
 	case *AddItemActor:
 		return []packet.Packet{toLatestAddItemActor(pk)}, true
 	case *AddPlayer:
@@ -213,7 +213,7 @@ func convertFromLatest(proto uint32, pk packet.Packet) (out []packet.Packet, ok 
 	case *packet.ActorEvent:
 		return []packet.Packet{fromLatestActorEvent(pk)}, true
 	case *packet.AddActor:
-		return []packet.Packet{fromLatestAddActor(pk)}, true
+		return []packet.Packet{fromLatestAddActor(proto, pk)}, true
 	case *packet.AddItemActor:
 		return []packet.Packet{fromLatestAddItemActor(pk)}, true
 	case *packet.AddPlayer:
