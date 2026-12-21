@@ -180,8 +180,10 @@ func (inv *Inventory) AddItem(it item.Stack) (n int, err error) {
 
 			continue
 		}
-		f := inv.setItem(slot, a)
-
+		f, ok := inv.trySetItem(slot, a)
+		if !ok {
+			continue
+		}
 		defer f()
 
 		if it = b; it.Empty() {
@@ -193,8 +195,10 @@ func (inv *Inventory) AddItem(it item.Stack) (n int, err error) {
 	for _, slot := range emptySlots {
 		a, b := it.Grow(-math.MaxInt32).AddStack(it)
 
-		f := inv.setItem(slot, a)
-
+		f, ok := inv.trySetItem(slot, a)
+		if !ok {
+			continue
+		}
 		defer f()
 
 		if it = b; it.Empty() {
@@ -326,8 +330,16 @@ func (inv *Inventory) Handler() Handler {
 }
 
 func (inv *Inventory) setItem(slot int, it item.Stack) func() {
-	if !inv.validator(it, slot) {
+	f, ok := inv.trySetItem(slot, it)
+	if !ok {
 		return func() {}
+	}
+	return f
+}
+
+func (inv *Inventory) trySetItem(slot int, it item.Stack) (func(), bool) {
+	if !inv.validator(it, slot) {
+		return nil, false
 	}
 	if it.Count() > it.MaxCount() {
 		it = it.Grow(it.MaxCount() - it.Count())
@@ -336,7 +348,7 @@ func (inv *Inventory) setItem(slot int, it item.Stack) func() {
 	inv.slots[slot] = it
 	return func() {
 		inv.f(slot, before, it)
-	}
+	}, true
 }
 
 func (inv *Inventory) Size() int {
