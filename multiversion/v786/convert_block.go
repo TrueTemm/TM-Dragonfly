@@ -67,14 +67,15 @@ func ToLatestUpdateBlockSynced(pk *UpdateBlockSynced, protocolID uint32) *packet
 }
 
 func FromLatestLevelEvent(pk *packet.LevelEvent, protocolID uint32) *packet.LevelEvent {
+	out := *pk
 	switch pk.EventType {
 	case packet.LevelEventParticlesDestroyBlock:
-		pk.EventData = int32(blockpalette.HashFor(protocolID, uint32(pk.EventData)))
+		out.EventData = int32(blockpalette.HashFor(protocolID, uint32(pk.EventData)))
 	case packet.LevelEventParticlesCrackBlock:
 
-		pk.EventData = int32(blockpalette.HashFor(protocolID, uint32(pk.EventData)&0x00FFFFFF))
+		out.EventData = int32(blockpalette.HashFor(protocolID, uint32(pk.EventData)&0x00FFFFFF))
 	}
-	return pk
+	return &out
 }
 
 func TranslateBlockChangeEntries(blocks []protocol.BlockChangeEntry, protocolID uint32, fromLatest bool) []protocol.BlockChangeEntry {
