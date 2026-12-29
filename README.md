@@ -12,7 +12,6 @@
   <img src="https://img.shields.io/badge/go-1.26+-00ADD8?logo=go&logoColor=white" alt="Go 1.26+">
   <img src="https://img.shields.io/badge/bedrock-1.20.0%20→%201.26.71-9BE564" alt="Bedrock 1.20.0 to 1.26.71">
   <img src="https://img.shields.io/badge/license-MIT-brightgreen" alt="MIT License">
-  <a href="https://t.me/TMDragonfly"><img src="https://img.shields.io/badge/telegram-@TMDragonfly-229ED9?logo=telegram&logoColor=white" alt="Telegram"></a>
 </p>
 
 ## What is this?
@@ -75,8 +74,10 @@ printed only when a NetherNet listener fails to open or stops with an error.
 `help`, `list`, `status`, `version`, `about`, `weather`, `time set`, `op <nick>`, `deop <nick>`,
 `say <message>`, `stop`. Operators also get the in-game commands listed above.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting bugs and submitting changes
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Credits: [Dragonfly](https://github.com/df-mc/dragonfly).
-
-Telegram: [@TMDragonfly](https://t.me/TMDragonfly)
