@@ -80,13 +80,13 @@ func (c weatherCmd) Run(_ cmd.Source, out *cmd.Output, tx *world.Tx) {
 
 type timeCmd struct {
 	o   *ops
-	Set string `cmd:"ticks"`
+	Set cmd.Varargs `cmd:"ticks"`
 }
 
 func (c timeCmd) Allow(src cmd.Source) bool { return opOnly(c.o, src) }
 
 func (c timeCmd) Run(_ cmd.Source, out *cmd.Output, tx *world.Tx) {
-	t, ok := parseTicks(strings.TrimPrefix(c.Set, "set "))
+	t, ok := parseTicks(strings.TrimPrefix(string(c.Set), "set "))
 	if !ok {
 		out.Errorf("time: day, noon, night, midnight or ticks")
 		return
