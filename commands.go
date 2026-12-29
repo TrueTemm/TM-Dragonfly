@@ -246,7 +246,11 @@ func (c giveCmd) Run(src cmd.Source, out *cmd.Output, tx *world.Tx) {
 		return
 	}
 	count := 1
-	if n, given := c.Count.Load(); given && n > 0 {
+	if n, given := c.Count.Load(); given {
+		if n <= 0 {
+			out.Errorf("count must be positive")
+			return
+		}
 		count = n
 	}
 	target, ok := c.giveTarget(src, tx)
