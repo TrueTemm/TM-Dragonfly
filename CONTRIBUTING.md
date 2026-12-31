@@ -38,4 +38,7 @@ Keep local worlds, configuration, logs, credentials and build output out of the 
 
 Open pull requests against `main`
 Include the problem, the fix and validation, and link a related issue when there is one
+Prefer squash merging focused pull requests so each fix has one entry in the main history
+Keep the contribution author when merging and review the final commit message before publishing
+
 Contributions are covered by the repository's [MIT license](LICENSE)
